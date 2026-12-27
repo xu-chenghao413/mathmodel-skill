@@ -34,25 +34,26 @@ def main() -> int:
             print(f"smoke failed: missing={missing}, forbidden={forbidden}, copied={len(created)}", file=sys.stderr)
             return 1
 
-        result = subprocess.run(
-            [
-                sys.executable,
-                str(destination / "scripts" / "doctor.py"),
-                "--competition",
-                "cumcm",
-                "--skip-tools",
-            ],
-            cwd=destination,
-            capture_output=True,
-            text=True,
-            encoding="utf-8",
-            errors="replace",
-            check=False,
-        )
-        if result.returncode != 0:
-            print(result.stdout, end="")
-            print(result.stderr, end="", file=sys.stderr)
-            return result.returncode or 1
+        for competition in ("cumcm", "mcm"):
+            result = subprocess.run(
+                [
+                    sys.executable,
+                    str(destination / "scripts" / "doctor.py"),
+                    "--competition",
+                    competition,
+                    "--skip-tools",
+                ],
+                cwd=destination,
+                capture_output=True,
+                text=True,
+                encoding="utf-8",
+                errors="replace",
+                check=False,
+            )
+            if result.returncode != 0:
+                print(result.stdout, end="")
+                print(result.stderr, end="", file=sys.stderr)
+                return result.returncode or 1
 
     print("portable install smoke: pass")
     return 0

@@ -22,7 +22,7 @@ Autopilot 中的普通选择一律采用“当前证据下的推荐项”，把�
 4. 需要登录、付费、验证码、API 密钥或其他新授权。
 5. 两种解释会产生实质不同的模型或结论，题面本身无法消歧。
 6. 继续只能伪造数据、结果、引用或实验。
-7. CUMCM 要标记为“可直接提交”但参赛队尚未明确确认核心建模主导、AI 内容逐项人工核验或匿名检查。此时先完成候选交付文件夹，只在最终 ready 判定前询问，不阻塞前面建模与打包。
+7. CUMCM 或 MCM/ICM 要标记为“可直接提交”但参赛队尚未明确确认核心建模主导、AI 内容逐项人工核验或匿名检查。此时先完成候选交付文件夹，只在最终 ready 判定前询问，不阻塞前面建模与打包。
 
 缺少队员信息、截止时间、偏好或非关键背景不是阻塞。使用保守默认值并记录假设。
 
@@ -44,7 +44,7 @@ python <skill>/scripts/bootstrap_run.py --workspace <cwd> --mode autopilot \
 
 | Stage | Autopilot 动作 | 必须落盘的证据 |
 |---|---|---|
-| 0 | 读取全部题面和附件，环境预检，锁定竞赛模板；CUMCM 锁定 2026 合规基线与当前赛年覆盖文件 | source packet、问题预扫、工具状态、compliance state |
+| 0 | 读取全部题面和附件，环境预检，锁定竞赛模板；CUMCM 锁定 2026 合规基线、MCM 锁定 COMAP 2027 合规基线与当前赛年覆盖文件 | source packet、问题预扫、工具状态、compliance state |
 | 1 | 单题直接锁题；多题按矩阵自动选最高可交付性题目 | 选题矩阵、拒绝理由、风险 |
 | 2 | 建 source map、要求矩阵、数据 schema、子问依赖图 | `analysis/requirements_matrix.md` 或等价文件 |
 | 3 | 至少三类候选；必要时定向检索方法证据；跑 toy demo | 候选矩阵、文献证据、toy demo 日志 |
@@ -52,7 +52,7 @@ python <skill>/scripts/bootstrap_run.py --workspace <cwd> --mode autopilot \
 | 5 | 每个 Qi 写公式、可运行代码、结果、基线、图表和解释 | 源码、运行日志、结构化结果、图表 |
 | 6 | 做与数据生成机制相符的验证、联合扰动和失效边界 | statistics audit、稳健区间、失稳预警 |
 | 7 | 用证据限定优点、缺点、适用范围和推广 | claim-boundary ledger |
-| 8 | 按竞赛模板组装论文；验证引用；统一图表与术语；CUMCM 生成 AI 声明/详情；编译 | `.tex`、`.bib`、PDF、citation audit、AI audit |
+| 8 | 按竞赛模板组装论文；验证引用；统一图表与术语；CUMCM 生成 AI 声明/详情、MCM 生成 25 页自适应预算与 `11_ai_use_report.md`；编译 | `.tex`、`.bib`、PDF、citation audit、AI audit |
 | 9 | 互盲终审、定向修复、重跑、PDF 视觉 QA、交付校验并生成单一版本化文件夹 | reviewer reports、QA reports、manifest、delivery package |
 
 若某 stage 的 L1 verdict 为 `refine` 或 `refine_partial`，Autopilot 自动执行推荐的最小范围 patch，最多 3 次；只有 `block` 才暂停。`carryover` 必须进入最终 blocker 清单，不能静默标记 submission-ready。
@@ -78,6 +78,6 @@ python <skill>/scripts/bootstrap_run.py --workspace <cwd> --mode autopilot \
 7. `scripts/validate_delivery.py --workspace <cwd>` 返回 exit code 0。
 8. `DELIVERY_MANIFEST.md` 列出全部交付物、哈希、验证状态和已知限制。
 9. 最终产物整理进 `delivery/<competition>_最终交付包_vNNN/`，正式提交候选与内部复现留档分开。
-10. CUMCM 通过 2026 格式/20 MB/AI/匿名/附录门；队员未完成法定人工确认时，交付包保留但必须含 `NOT_SUBMISSION_READY.md`。
+10. CUMCM 通过 2026 格式/20 MB/AI/匿名/附录门，MCM/ICM 通过 2027 Summary 1 页/主解答 ≤25 页/≥12pt/控制号页眉/AI 报告附后/匿名门；队员未完成人工确认时，交付包保留但必须含 `NOT_SUBMISSION_READY.md`。
 
 最后只向用户汇报交付包路径、核心结论、验证结果和仍需人工提交前确认的事项；不要把中间 prompt 当成交付物。

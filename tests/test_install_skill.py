@@ -76,24 +76,26 @@ class InstallSkillTests(unittest.TestCase):
             destination = Path(temp) / "installed"
             install_skill.install_payload(ROOT, destination)
 
-            result = subprocess.run(
-                [
-                    sys.executable,
-                    str(destination / "scripts" / "doctor.py"),
-                    "--competition",
-                    "cumcm",
-                    "--skip-tools",
-                ],
-                cwd=destination,
-                capture_output=True,
-                text=True,
-                encoding="utf-8",
-                check=False,
-            )
+            for competition in ("cumcm", "mcm"):
+                with self.subTest(competition=competition):
+                    result = subprocess.run(
+                        [
+                            sys.executable,
+                            str(destination / "scripts" / "doctor.py"),
+                            "--competition",
+                            competition,
+                            "--skip-tools",
+                        ],
+                        cwd=destination,
+                        capture_output=True,
+                        text=True,
+                        encoding="utf-8",
+                        check=False,
+                    )
 
-            self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
-            self.assertIn("codex-integration", result.stdout)
-            self.assertIn("portable payload", result.stdout)
+                    self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+                    self.assertIn("codex-integration", result.stdout)
+                    self.assertIn("portable payload", result.stdout)
 
 
 if __name__ == "__main__":

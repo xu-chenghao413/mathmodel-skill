@@ -312,7 +312,7 @@ python examples/quickstart/run_demo.py --output demo-output
 - `fast`、`standard`、`championship` 三种分析深度，与 Autopilot/Guided 独立组合。
 - 每个子问题形成 `数据 → 预处理 → 模型 → 结果 → 回题结论` 的可复现链路。
 - 自适应正文页预算、创新证据账本及算法名称—定义—代码—日志—结果一致性检查。
-- CUMCM AI 使用记录、匿名检查、PDF 视觉 QA、交付清单和版本化打包。
+- CUMCM 与 MCM/ICM 均具备 AI 使用记录、匿名检查、PDF 视觉 QA、交付清单和四目录版本化打包。
 - 可选调用分别安装的文献、统计、科研绘图、写作和审稿 skills；缺少这些扩展时核心流程仍可运行。
 
 ## 工程架构
@@ -344,7 +344,7 @@ flowchart LR
 | 竞赛 | 默认时长 | 语言 | LaTeX 基线 | 经验数据状态 |
 |---|---:|---|---|---|
 | CUMCM | 72 h | 中文 | XeLaTeX / 本项目原创 `ctexart` 装配模板 | 91 份来源文档的聚合统计，其中 59 份成功文本提取 |
-| MCM/ICM | 96 h | English | pdfLaTeX / `article` | `seed v0.1`，不宣称论文样本分位 |
+| MCM/ICM | 96 h | English | pdfLaTeX / 本项目原创带编译守卫 `article` 装配模板 | 92 份 2022–2025 O 奖来源文档的聚合统计，其中 85 份成功文本提取 |
 | 电工杯 | 72 h | 中文 | XeLaTeX / `ctexart` | `seed v0.1`，不宣称论文样本分位 |
 
 当届题面、官方通知和用户明确要求始终优先于仓库内的历史基线。
@@ -521,14 +521,14 @@ Skill 会在用户的赛题工作区生成可复核的目录，而不是把结�
 
 默认情况下，已有文件不会被初始化脚本覆盖；存在人工确认 blocker 时，系统会保留候选交付包并明确标记 `NOT_SUBMISSION_READY.md`，而不是伪装成可提交终稿。
 
-## CUMCM 官方规则与维护者策略
+## CUMCM / MCM 官方规则与维护者策略
 
 仓库明确区分两层约束：
 
-- `competitions/cumcm/current_rules.md` 记录可核验的官方基线及来源链接；使用前必须复核当届通知。
-- `references/cumcm_2026_compliance.md` 还包含本项目有意采用的、更严格的维护者策略。
+- `competitions/cumcm/current_rules.md` 与 `competitions/mcm/current_rules.md` 记录可核验的官方基线及来源链接；使用前必须复核当届通知。
+- `references/cumcm_2026_compliance.md` 与 `references/mcm_2027_compliance.md` 还包含本项目有意采用的、更严格的维护者策略。
 
-其中“摘要恰好 1 页、官方正文控制在 26–28 页、附录采用 A/B/C 三段”等是**本项目的交付策略，不是 CUMCM 官方新增规则**。当前公开官方基线仍是摘要原则上不超过一页、正文不超过 30 页。若当届正式通知或用户要求发生冲突，以前者为准。
+其中 CUMCM 的“摘要恰好 1 页、官方正文控制在 26–28 页、附录采用 A/B/C 三段”以及 MCM/ICM 的“Summary Sheet 恰好 1 页、主解答目标 22–25 页、紧凑附录与 `Report on Use of AI` 独立附后”等是**本项目的交付策略**；当前公开官方基线以各自 `current_rules.md` 与当届官方正式通知为准。若当届正式通知或用户要求发生冲突，以前者为准。
 
 ## 目录结构
 

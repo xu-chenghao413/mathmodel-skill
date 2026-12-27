@@ -1,16 +1,343 @@
 {
-  "_doc": "MCM/ICM empirical placeholder. No paper corpus has been measured, so no synthetic percentiles are provided. Official constraints live in current_rules.md.",
-  "_seed_version": "0.2",
+  "_doc": "MCM/ICM 公开样本中 85 份可提取文本的观察分位 (p25/p50/p75)；来源清单共 92 份。仅用于异常提示，不是 COMAP 官方阈值或获奖预测。",
   "competition": "mcm",
   "source": {
-    "papers_total": 0,
-    "papers_extracted": 0,
-    "year_range": null,
-    "baked_at": null,
-    "baker": null,
-    "status": "seed_no_corpus"
+    "papers_total": 92,
+    "papers_extracted": 85,
+    "year_range": "2022-2025",
+    "baked_at": "2026-12-26",
+    "baker": "scripts/ingest_papers.py",
+    "status": "observational_v1"
   },
-  "dims": {},
-  "quality_signals": {},
-  "_usage": "Do not create percentile, word-count, figure-count, reference-count, or award thresholds until a provenance-reviewed corpus and extraction QA exist."
+  "dims": {
+    "doc_words_en": {
+      "p25": 6044,
+      "p50": 6769,
+      "p75": 7593,
+      "min": 4384,
+      "max": 9603,
+      "mean": 6809.6,
+      "unit": "word"
+    },
+    "doc_chars_total": {
+      "p25": 49527,
+      "p50": 54364,
+      "p75": 61034,
+      "min": 41282,
+      "max": 84139,
+      "mean": 55792.9,
+      "unit": "char"
+    },
+    "page_count": {
+      "p25": 25,
+      "p50": 25,
+      "p75": 25,
+      "min": 22,
+      "max": 33,
+      "mean": 25.4,
+      "unit": "page"
+    },
+    "main_solution_pages": {
+      "p25": 25,
+      "p50": 25,
+      "p75": 25,
+      "min": 22,
+      "max": 30,
+      "mean": 24.9,
+      "unit": "page"
+    },
+    "main_section_count": {
+      "p25": 5,
+      "p50": 7,
+      "p75": 8,
+      "min": 2,
+      "max": 15,
+      "mean": 7.0,
+      "unit": "count"
+    },
+    "sub_section_count": {
+      "p25": 16,
+      "p50": 18,
+      "p75": 22,
+      "min": 8,
+      "max": 53,
+      "mean": 19.3,
+      "unit": "count"
+    },
+    "figure_count": {
+      "p25": 11,
+      "p50": 13,
+      "p75": 16,
+      "min": 1,
+      "max": 25,
+      "mean": 14.0,
+      "unit": "count"
+    },
+    "table_count": {
+      "p25": 3,
+      "p50": 5,
+      "p75": 8,
+      "min": 0,
+      "max": 15,
+      "mean": 5.5,
+      "unit": "count"
+    },
+    "formula_count": {
+      "p25": 7,
+      "p50": 17,
+      "p75": 23,
+      "min": 0,
+      "max": 52,
+      "mean": 16.8,
+      "unit": "count"
+    },
+    "summary_words": {
+      "p25": 431,
+      "p50": 470,
+      "p75": 520,
+      "min": 0,
+      "max": 720,
+      "mean": 452.0,
+      "unit": "word"
+    },
+    "summary_anchor_hits": {
+      "p25": 3,
+      "p50": 3,
+      "p75": 4,
+      "min": 0,
+      "max": 5,
+      "mean": 3.3,
+      "unit": "count"
+    },
+    "keyword_count": {
+      "p25": 3,
+      "p50": 4,
+      "p75": 4,
+      "min": 0,
+      "max": 8,
+      "mean": 3.3,
+      "unit": "count"
+    },
+    "reference_count": {
+      "p25": 7,
+      "p50": 9,
+      "p75": 12,
+      "min": 0,
+      "max": 27,
+      "mean": 9.9,
+      "unit": "count"
+    }
+  },
+  "quality_signals": {
+    "summary_quantitative_ratio": 0.365,
+    "summary_4plus_anchor_ratio": 0.482,
+    "summary_3plus_anchor_ratio": 0.824,
+    "toc_presence_ratio": 0.612,
+    "memo_letter_presence_ratio": 0.271,
+    "sensitivity_section_ratio": 0.882,
+    "strengths_weaknesses_ratio": 0.824,
+    "appendix_presence_ratio": 0.165,
+    "ai_report_presence_ratio": 0.212,
+    "_note": "仅描述解析器命中率；不构成 COMAP 官方规则或获奖预测。"
+  },
+  "by_topic": {
+    "A": {
+      "n": 14,
+      "doc_words_en": {
+        "p25": 6044,
+        "p50": 6766,
+        "p75": 7020
+      },
+      "main_solution_pages": {
+        "p25": 24,
+        "p50": 25,
+        "p75": 25
+      },
+      "figure_count": {
+        "p25": 18,
+        "p50": 20,
+        "p75": 21
+      },
+      "table_count": {
+        "p25": 3,
+        "p50": 4,
+        "p75": 6
+      },
+      "formula_count": {
+        "p25": 16,
+        "p50": 20,
+        "p75": 23
+      },
+      "summary_words": {
+        "p25": 444,
+        "p50": 496,
+        "p75": 536
+      }
+    },
+    "B": {
+      "n": 15,
+      "doc_words_en": {
+        "p25": 5434,
+        "p50": 6947,
+        "p75": 7424
+      },
+      "main_solution_pages": {
+        "p25": 25,
+        "p50": 25,
+        "p75": 25
+      },
+      "figure_count": {
+        "p25": 11,
+        "p50": 12,
+        "p75": 15
+      },
+      "table_count": {
+        "p25": 2,
+        "p50": 4,
+        "p75": 10
+      },
+      "formula_count": {
+        "p25": 1,
+        "p50": 18,
+        "p75": 21
+      },
+      "summary_words": {
+        "p25": 441,
+        "p50": 455,
+        "p75": 546
+      }
+    },
+    "C": {
+      "n": 15,
+      "doc_words_en": {
+        "p25": 5340,
+        "p50": 6299,
+        "p75": 7525
+      },
+      "main_solution_pages": {
+        "p25": 25,
+        "p50": 25,
+        "p75": 25
+      },
+      "figure_count": {
+        "p25": 12,
+        "p50": 13,
+        "p75": 15
+      },
+      "table_count": {
+        "p25": 5,
+        "p50": 7,
+        "p75": 9
+      },
+      "formula_count": {
+        "p25": 6,
+        "p50": 15,
+        "p75": 17
+      },
+      "summary_words": {
+        "p25": 456,
+        "p50": 483,
+        "p75": 545
+      }
+    },
+    "D": {
+      "n": 10,
+      "doc_words_en": {
+        "p25": 6106,
+        "p50": 6352,
+        "p75": 6770
+      },
+      "main_solution_pages": {
+        "p25": 23,
+        "p50": 25,
+        "p75": 25
+      },
+      "figure_count": {
+        "p25": 10,
+        "p50": 12,
+        "p75": 16
+      },
+      "table_count": {
+        "p25": 3,
+        "p50": 5,
+        "p75": 8
+      },
+      "formula_count": {
+        "p25": 5,
+        "p50": 23,
+        "p75": 28
+      },
+      "summary_words": {
+        "p25": 439,
+        "p50": 467,
+        "p75": 474
+      }
+    },
+    "E": {
+      "n": 15,
+      "doc_words_en": {
+        "p25": 6542,
+        "p50": 7146,
+        "p75": 7788
+      },
+      "main_solution_pages": {
+        "p25": 25,
+        "p50": 25,
+        "p75": 25
+      },
+      "figure_count": {
+        "p25": 11,
+        "p50": 13,
+        "p75": 16
+      },
+      "table_count": {
+        "p25": 3,
+        "p50": 5,
+        "p75": 8
+      },
+      "formula_count": {
+        "p25": 15,
+        "p50": 23,
+        "p75": 29
+      },
+      "summary_words": {
+        "p25": 431,
+        "p50": 473,
+        "p75": 508
+      }
+    },
+    "F": {
+      "n": 16,
+      "doc_words_en": {
+        "p25": 6549,
+        "p50": 7720,
+        "p75": 8560
+      },
+      "main_solution_pages": {
+        "p25": 25,
+        "p50": 25,
+        "p75": 25
+      },
+      "figure_count": {
+        "p25": 11,
+        "p50": 13,
+        "p75": 16
+      },
+      "table_count": {
+        "p25": 2,
+        "p50": 3,
+        "p75": 6
+      },
+      "formula_count": {
+        "p25": 0,
+        "p50": 14,
+        "p75": 23
+      },
+      "summary_words": {
+        "p25": 379,
+        "p50": 470,
+        "p75": 525
+      }
+    }
+  }
 }

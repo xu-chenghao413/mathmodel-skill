@@ -1,10 +1,14 @@
 #!/usr/bin/env python3
-"""Build an adaptive CUMCM paper page budget from question-level evidence load.
+"""Build an adaptive CUMCM or MCM/ICM paper page budget from question-level evidence load.
 
-The planner keeps the one-page abstract, the official body, and the appendix in
-three separate accounting buckets.  Its output is intended to be written to
-``analysis/page_budget.json`` and reviewed again after the paper is rendered.
-It is a planning heuristic, not an official page-count interpretation.
+- CUMCM: keeps the one-page abstract, the official body (26-28 page hard band),
+  and the completeness-driven appendix in three separate accounting buckets.
+- MCM/ICM: plans the complete main solution within COMAP's 25-page ceiling
+  (Summary Sheet + body + references + compact appendix + optional Letter/Memo
+  all inside 25 pages; recommended band 22-25, hard band 20-25), while keeping
+  the Report on Use of AI in a separate bucket outside the 25-page limit.
+
+Output is written to ``analysis/page_budget.json`` and re-measured after render.
 """
 
 from __future__ import annotations
@@ -24,10 +28,20 @@ except ImportError:
     from console import configure_stdio
 
 
+COMPETITIONS = ("cumcm", "mcm")
+
+# CUMCM parameters (unchanged for backward compatibility)
 PROFILE_TARGETS = {"compact": 26, "balanced": 27, "dense": 28}  # 2026-08-20 起正文 26-28 页为硬性区间（用户决策），替换原 30 页上限口径
 OFFICIAL_BODY_HARD_CAP = 28  # 硬性上限
 OFFICIAL_BODY_HARD_FLOOR = 26  # 硬性下限
 ABSTRACT_PAGES = 1
+
+# MCM/ICM parameters (COMAP 2027 baseline: complete main solution <= 25 pages)
+MCM_PROFILE_TARGETS = {"compact": 22, "balanced": 24, "dense": 25}
+MCM_MAIN_SOLUTION_HARD_CAP = 25
+MCM_MAIN_SOLUTION_HARD_FLOOR = 20
+MCM_SUMMARY_PAGES = 1
+
 SCORE_FIELDS = (
     "importance",
     "scenario_load",
@@ -49,6 +63,12 @@ DEFAULT_APPENDIX_ITEMS = (
     "输入输出及支撑材料文件清单",
     "复现实验的环境、依赖、随机种子与运行命令",
     "正文无法容纳但结论依赖的补充表格、诊断图或推导",
+)
+MCM_DEFAULT_APPENDIX_ITEMS = (
+    "Data provenance, preprocessing summary, and license/access notes",
+    "Consolidated parameter table (values, units, sources, and roles)",
+    "Compact algorithm pseudocode or entry command, software environment, and random seeds",
+    "Essential diagnostic tables or derivations omitted from the main narrative",
 )
 
 
@@ -79,34 +99,57 @@ def _discount(value: Any, field: str) -> float:
     return number
 
 
-def _resolve_target(payload: dict[str, Any], profile_override: str | None, target_override: int | None) -> tuple[str, int]:
-    profile = profile_override or str(payload.get("profile", "balanced"))
-    if profile not in PROFILE_TARGETS:
-        raise BudgetError(f"profile must be one of: {', '.join(PROFILE_TARGETS)}")
+def _resolve_competition(payload: dict[str, Any], competition_override: str | None) -> str:
+    competition = (competition_override or str(payload.get("competition", "cumcm"))).strip().lower()
+    if competition not in COMPETITIONS:
+        raise BudgetError(f"competition must be one of: {', '.join(COMPETITIONS)}")
+    return competition
 
-    explicit = target_override if target_override is not None else payload.get("official_body_target")
+
+def _resolve_target(
+    payload: dict[str, Any],
+    profile_override: str | None,
+    target_override: int | None,
+    *,
+    competition: str = "cumcm",
+) -> tuple[str, int]:
+    targets = MCM_PROFILE_TARGETS if competition == "mcm" else PROFILE_TARGETS
+    hard_cap = MCM_MAIN_SOLUTION_HARD_CAP if competition == "mcm" else OFFICIAL_BODY_HARD_CAP
+    hard_floor = MCM_MAIN_SOLUTION_HARD_FLOOR if competition == "mcm" else OFFICIAL_BODY_HARD_FLOOR
+
+    profile = profile_override or str(payload.get("profile", "balanced"))
+    if profile not in targets:
+        raise BudgetError(f"profile must be one of: {', '.join(targets)}")
+
+    explicit = target_override
     if explicit is None:
-        target = PROFILE_TARGETS[profile]
+        explicit = (
+            payload.get("main_solution_target")
+            if competition == "mcm" and "main_solution_target" in payload
+            else payload.get("official_body_target")
+        )
+    if explicit is None:
+        target = targets[profile]
     else:
         if isinstance(explicit, bool) or not isinstance(explicit, int):
-            raise BudgetError("official_body_target must be an integer")
+            field_name = "main_solution_target" if competition == "mcm" else "official_body_target"
+            raise BudgetError(f"{field_name} must be an integer")
         target = explicit
-    if target > OFFICIAL_BODY_HARD_CAP:
+    if target > hard_cap:
+        label = "MCM 25-page main solution" if competition == "mcm" else "CUMCM"
         raise BudgetError(
-            f"official_body_target={target} exceeds the CUMCM hard cap of {OFFICIAL_BODY_HARD_CAP} (hard band 26-28)"
+            f"target={target} exceeds the {label} hard cap of {hard_cap} (hard band {hard_floor}-{hard_cap})"
         )
-    if target < OFFICIAL_BODY_HARD_FLOOR:
+    if target < hard_floor:
+        label = "MCM" if competition == "mcm" else "CUMCM"
         raise BudgetError(
-            f"official_body_target={target} is below the CUMCM hard floor of {OFFICIAL_BODY_HARD_FLOOR} (hard band 26-28)"
+            f"target={target} is below the {label} hard floor of {hard_floor} (hard band {hard_floor}-{hard_cap})"
         )
     return profile, target
 
 
 def _section_envelope(target: int) -> dict[str, int]:
-    """Reserve body pages, leaving the exact remainder for the question core."""
-    # Manually audited 2024 first-prize samples concentrated roughly 70-85%
-    # of narrative space on the model/result chain.  These reserves keep the
-    # same emphasis without turning the observation into an official quota.
+    """Reserve CUMCM body pages, leaving the exact remainder for the question core."""
     front = max(2, round(target * 0.10))
     validation = max(2, round(target * 0.08))
     evaluation_ai_refs = max(2, round(target * 0.08))
@@ -118,6 +161,34 @@ def _section_envelope(target: int) -> dict[str, int]:
         "core": core,
         "validation": validation,
         "evaluation_ai_refs": evaluation_ai_refs,
+    }
+
+
+def _mcm_section_envelope(
+    target: int,
+    *,
+    has_stakeholder_deliverable: bool = False,
+    appendix_pages: int = 1,
+) -> dict[str, int]:
+    """Reserve MCM/ICM pages inside the unified <=25-page main solution."""
+    if isinstance(appendix_pages, bool) or not isinstance(appendix_pages, int) or not 0 <= appendix_pages <= 4:
+        raise BudgetError("MCM appendix.target_pages must be an integer between 0 and 4")
+    body_budget = target - MCM_SUMMARY_PAGES - appendix_pages
+    front = max(2, round(body_budget * 0.14))
+    validation = max(2, round(body_budget * 0.10))
+    evaluation_refs = max(2, round(body_budget * 0.12))
+    deliverable = 1 if has_stakeholder_deliverable else 0
+    core = body_budget - front - validation - evaluation_refs - deliverable
+    if core < 1:
+        raise BudgetError("MCM main_solution_target leaves no pages for the core model")
+    return {
+        "summary_sheet": MCM_SUMMARY_PAGES,
+        "front": front,
+        "core": core,
+        "validation": validation,
+        "evaluation_refs": evaluation_refs,
+        "stakeholder_deliverable": deliverable,
+        "appendix": appendix_pages,
     }
 
 
@@ -139,8 +210,6 @@ def _normalize_questions(raw_questions: Any) -> list[dict[str, Any]]:
         scores = {field: _score(raw.get(field, 3), f"{identifier}.{field}") for field in SCORE_FIELDS}
         reuse_discount = _discount(raw.get("reuse_discount", 0), f"{identifier}.reuse_discount")
         raw_weight = sum(scores[field] * FIELD_WEIGHTS[field] for field in SCORE_FIELDS)
-        # Reused material still needs a readable first explanation, so the discount
-        # can remove at most half of its allocation signal.
         effective_weight = max(0.05, raw_weight * (1 - 0.5 * reuse_discount))
         normalized.append(
             {
@@ -159,7 +228,7 @@ def _largest_remainder(total_pages: int, questions: Sequence[dict[str, Any]]) ->
     if total_pages < len(questions):
         raise BudgetError(
             f"core allocation has {total_pages} pages for {len(questions)} questions; "
-            "increase official_body_target or combine non-independent questions"
+            "increase target or combine non-independent questions"
         )
     remaining = total_pages - len(questions)
     total_weight = sum(float(question["effective_weight"]) for question in questions)
@@ -199,24 +268,37 @@ def _appendix_plan(payload: dict[str, Any]) -> dict[str, Any]:
     }
 
 
-def build_budget(
-    payload: dict[str, Any], *, profile_override: str | None = None, target_override: int | None = None
-) -> dict[str, Any]:
-    """Return the deterministic ``analysis/page_budget.json`` payload."""
-    if not isinstance(payload, dict):
-        raise BudgetError("input JSON root must be an object")
-    profile, target = _resolve_target(payload, profile_override, target_override)
-    envelope = _section_envelope(target)
-    questions = _normalize_questions(payload.get("questions"))
-    allocated_pages = _largest_remainder(envelope["core"], questions)
-
-    question_plans: list[dict[str, Any]] = []
+def _build_question_plans(
+    questions: Sequence[dict[str, Any]],
+    allocated_pages: Sequence[int],
+    target: int,
+    core_pages: int,
+    *,
+    chinese: bool = True,
+) -> list[dict[str, Any]]:
+    plans: list[dict[str, Any]] = []
     for question, pages in zip(questions, allocated_pages):
         body_share = pages / target
-        core_share = pages / envelope["core"]
+        core_share = pages / core_pages
         under = core_share < 0.12
         over = core_share > 0.45
-        question_plans.append(
+        if chinese:
+            reason = (
+                "核心问题篇幅占比低于 12%，须说明该问为何可短篇幅闭环"
+                if under
+                else "核心问题篇幅占比高于 45%，须说明该问为何应成为主导证据链"
+                if over
+                else None
+            )
+        else:
+            reason = (
+                "Core share is below 12%; explain why this subproblem closes cleanly in compact space."
+                if under
+                else "Core share exceeds 45%; justify why this subproblem anchors the primary evidence chain."
+                if over
+                else None
+            )
+        plans.append(
             {
                 "id": question["id"],
                 "title": question["title"],
@@ -232,16 +314,152 @@ def build_budget(
                     "under_12_percent": under,
                     "over_45_percent": over,
                     "requires_justification": under or over,
-                    "reason": (
-                        "核心问题篇幅占比低于 12%，须说明该问为何可短篇幅闭环"
-                        if under
-                        else "核心问题篇幅占比高于 45%，须说明该问为何应成为主导证据链"
-                        if over
-                        else None
-                    ),
+                    "reason": reason,
                 },
             }
         )
+    return plans
+
+
+def _build_mcm_budget(
+    payload: dict[str, Any],
+    *,
+    profile_override: str | None = None,
+    target_override: int | None = None,
+) -> dict[str, Any]:
+    profile, target = _resolve_target(payload, profile_override, target_override, competition="mcm")
+    has_deliverable = bool(payload.get("has_stakeholder_deliverable", False))
+    appendix_cfg = payload.get("appendix") or {}
+    if not isinstance(appendix_cfg, dict):
+        raise BudgetError("appendix must be an object")
+    appendix_pages = appendix_cfg.get("target_pages", 1)
+    envelope = _mcm_section_envelope(
+        target,
+        has_stakeholder_deliverable=has_deliverable,
+        appendix_pages=appendix_pages,
+    )
+    questions = _normalize_questions(payload.get("questions"))
+    allocated_pages = _largest_remainder(envelope["core"], questions)
+    question_plans = _build_question_plans(
+        questions, allocated_pages, target, envelope["core"], chinese=False
+    )
+
+    raw_items = appendix_cfg.get("required_items", list(MCM_DEFAULT_APPENDIX_ITEMS))
+    if not isinstance(raw_items, list) or not all(isinstance(item, str) and item.strip() for item in raw_items):
+        raise BudgetError("appendix.required_items must be a list of non-empty strings")
+
+    section_total = sum(envelope.values())
+    main_solution = {
+        "profile": profile,
+        "target_pages": target,
+        "hard_cap_pages": MCM_MAIN_SOLUTION_HARD_CAP,
+        "hard_floor_pages": MCM_MAIN_SOLUTION_HARD_FLOOR,
+        "within_hard_band": MCM_MAIN_SOLUTION_HARD_FLOOR <= target <= MCM_MAIN_SOLUTION_HARD_CAP,
+        "has_stakeholder_deliverable": has_deliverable,
+        "sections": {
+            "summary_sheet": {
+                "pages": envelope["summary_sheet"],
+                "scope": "Page 1 COMAP Summary Sheet (counted inside the 25-page main solution)",
+            },
+            "front": {
+                "pages": envelope["front"],
+                "scope": "Problem Context, Analysis/Framework, Supported Assumptions, and Notation",
+            },
+            "core": {
+                "pages": envelope["core"],
+                "scope": "Subproblem formulations, algorithms, results, and visual evidence",
+            },
+            "validation": {
+                "pages": envelope["validation"],
+                "scope": "Validation, multivariate sensitivity, robustness bounds, and failure conditions",
+            },
+            "evaluation_refs": {
+                "pages": envelope["evaluation_refs"],
+                "scope": "Strengths, limitations, transfer conditions, conclusions, and verified references",
+            },
+            "stakeholder_deliverable": {
+                "pages": envelope["stakeholder_deliverable"],
+                "scope": "Problem-specific Letter/Memo/Policy Brief (0 pages unless explicitly requested)",
+            },
+            "appendix": {
+                "pages": envelope["appendix"],
+                "scope": "Compact reproducibility material inside the 25-page limit (no raw code dump)",
+            },
+        },
+        "questions": question_plans,
+        "accounting": {
+            "section_pages_sum": section_total,
+            "question_pages_sum": sum(allocated_pages),
+            "core_pages": envelope["core"],
+            "sum_matches_target": section_total == target and sum(allocated_pages) == envelope["core"],
+        },
+    }
+
+    return {
+        "schema_version": "1.0",
+        "artifact": "analysis/page_budget.json",
+        "competition": "mcm",
+        "summary_sheet": {
+            "pages": MCM_SUMMARY_PAGES,
+            "counted_separately": False,
+            "instruction": "Page 1 is the COMAP Summary Sheet and counts toward the 25-page main solution limit.",
+        },
+        "main_solution": main_solution,
+        "appendix": {
+            "counted_separately": False,
+            "allocation_policy": "compact_reproducibility",
+            "target_pages": appendix_pages,
+            "page_cap": 4,
+            "required_items": [item.strip() for item in raw_items],
+            "instruction": "Keep appendix material compact inside the 25-page COMAP limit; archive complete runnable code in the reproducibility folder.",
+        },
+        "ai_report": {
+            "counted_separately": True,
+            "allocation_policy": "comap_excluded_from_25_page_limit",
+            "page_cap": None,
+            "instruction": "Append 'Report on Use of AI' after the main solution; COMAP excludes it from the 25-page limit.",
+        },
+        "review_gate": {
+            "remeasure_after_render": True,
+            "required_checks": [
+                "Verify page 1 is strictly the Summary Sheet and body starts on page 2",
+                "Verify main_solution_pages (Summary + body + references + appendix + Letter/Memo) <= 25",
+                "Verify Report on Use of AI follows the main solution and is excluded from the 25-page count",
+                "Justify any core subproblem below 12% or above 45% of core pages",
+            ],
+        },
+        "disclaimer": (
+            "This page budget combines COMAP's 25-page main-solution ceiling with empirical observations "
+            "from Outstanding Winner papers; current-year COMAP instructions and prompt requirements always prevail."
+        ),
+    }
+
+
+def build_budget(
+    payload: dict[str, Any],
+    *,
+    competition_override: str | None = None,
+    profile_override: str | None = None,
+    target_override: int | None = None,
+) -> dict[str, Any]:
+    """Return the deterministic ``analysis/page_budget.json`` payload."""
+    if not isinstance(payload, dict):
+        raise BudgetError("input JSON root must be an object")
+    competition = _resolve_competition(payload, competition_override)
+    if competition == "mcm":
+        return _build_mcm_budget(
+            payload,
+            profile_override=profile_override,
+            target_override=target_override,
+        )
+
+    profile, target = _resolve_target(payload, profile_override, target_override, competition="cumcm")
+    envelope = _section_envelope(target)
+    questions = _normalize_questions(payload.get("questions"))
+    allocated_pages = _largest_remainder(envelope["core"], questions)
+    question_plans = _build_question_plans(
+        questions, allocated_pages, target, envelope["core"], chinese=True
+    )
 
     section_total = sum(envelope.values())
     return {
@@ -320,12 +538,13 @@ def atomic_json_write(path: Path, payload: dict[str, Any]) -> None:
 
 def parse_args(argv: Sequence[str] | None = None) -> argparse.Namespace:
     parser = argparse.ArgumentParser(
-        description="Create an adaptive CUMCM page budget (default output: analysis/page_budget.json)."
+        description="Create an adaptive CUMCM or MCM/ICM page budget (default output: analysis/page_budget.json)."
     )
     parser.add_argument("--input", required=True, help="JSON file containing questions and optional profile/appendix")
     parser.add_argument("--output", default="analysis/page_budget.json", help="Output JSON path")
+    parser.add_argument("--competition", choices=COMPETITIONS, help="Override competition (cumcm | mcm)")
     parser.add_argument("--profile", choices=tuple(PROFILE_TARGETS), help="Override the input profile")
-    parser.add_argument("--target", type=int, help="Override official_body_target; must be within the hard band 26-28")
+    parser.add_argument("--target", type=int, help="Override target pages (CUMCM 26-28; MCM 20-25)")
     return parser.parse_args(argv)
 
 
@@ -335,13 +554,39 @@ def main(argv: Sequence[str] | None = None) -> int:
         input_path = Path(args.input).expanduser().resolve()
         with input_path.open("r", encoding="utf-8") as handle:
             payload = json.load(handle)
-        budget = build_budget(payload, profile_override=args.profile, target_override=args.target)
+        budget = build_budget(
+            payload,
+            competition_override=args.competition,
+            profile_override=args.profile,
+            target_override=args.target,
+        )
         output_path = Path(args.output).expanduser().resolve()
         atomic_json_write(output_path, budget)
     except (OSError, json.JSONDecodeError, BudgetError) as exc:
         print(f"page-budget error: {exc}", file=sys.stderr)
         return 2
-    print(json.dumps({"output": str(output_path), "official_body_pages": budget["official_body"]["target_pages"]}, ensure_ascii=False))
+    if budget["competition"] == "mcm":
+        print(
+            json.dumps(
+                {
+                    "output": str(output_path),
+                    "competition": "mcm",
+                    "main_solution_pages": budget["main_solution"]["target_pages"],
+                },
+                ensure_ascii=False,
+            )
+        )
+    else:
+        print(
+            json.dumps(
+                {
+                    "output": str(output_path),
+                    "competition": "cumcm",
+                    "official_body_pages": budget["official_body"]["target_pages"],
+                },
+                ensure_ascii=False,
+            )
+        )
     return 0
 
 

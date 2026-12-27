@@ -61,6 +61,19 @@ DELIVERY_MANIFEST.md      用户入口
 
 AI 使用时，`team_led_core_modeling_confirmed`、`human_ai_review_confirmed` 和 `anonymity_confirmed` 只能依据参赛队明确确认置为 true。未确认不妨碍生成候选交付文件夹，但必须 `submission_ready=false` 并产生 `NOT_SUBMISSION_READY.md`。
 
+### MCM/ICM 2027 增补
+
+加载 `references/mcm_2027_compliance.md`。除上表外还必须有：
+
+- `qa/ai_usage_log.json` 与 `paper_workspace/11_ai_use_report.md`（渲染为位于 25 页主解答之后的 `Report on Use of AI`）；
+- `analysis/page_budget.json`（`competition == "mcm"`，主解答目标 20–25 页，紧凑附录）与 `qa/page_structure_audit.json`（四账闭合：`summary_pages == 1`、`main_solution_pages <= 25`、`pdf_total_pages == main_solution_pages + ai_report_pages`）；
+- 正文字号 ≥ 12 pt，每页页眉含 `Team #<Control Number>` 与页码，无身份泄露；
+- `qa/mcm_submission_check.json`；
+- `delivery/MCM_最终交付包_vNNN/01_正式提交/<control_number>.pdf`（单 PDF 提交）与 `02_复现与源码留档/`、`03_QA与审查留档/`、`04_本地哈希核验/`；
+- `PACKAGE_MANIFEST.json` 与本地 MD5/SHA-256。
+
+三项人工确认字段（`team_led_core_modeling_confirmed`、`human_ai_review_confirmed`、`anonymity_confirmed`）同样只能由参赛队明确确认置为 true；未确认时保留候选交付包并输出 `NOT_SUBMISSION_READY.md`。
+
 ## 3. 可交付性硬门
 
 以下任一项成立时，`submission_ready` 必须为 false：
@@ -75,6 +88,7 @@ AI 使用时，`team_led_core_modeling_confirmed`、`human_ai_review_confirmed` 
 - PDF 未完成逐页视觉检查。
 - 竞赛模板、匿名规则、页数或语言不合规。
 - CUMCM 电子论文或支撑材料超过 20 MB，电子论文不是摘要首页，含承诺书/编号页，`official_body_pages` 不满足本项目维护者策略 26–28 页或页数三账不闭合，缺少完整附录、AI 声明/关键事件详情，或三项人工确认未完成。
+- MCM/ICM 第 1 页不是 Summary Sheet，主解答（含 Summary、正文、可选目录、Letter/Memo、参考文献与附录）超过 25 页，字号低于 12 pt，缺少控制号页眉，AI 报告未附于主解答之后，页数四账不闭合，或三项人工确认未完成。
 
 时间不足不能把失败门改成通过；应交付“当前最佳草稿 + blocker 清单”，并清楚标记不可直接提交。
 

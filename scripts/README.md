@@ -78,18 +78,22 @@ python scripts/bootstrap_run.py --workspace cwd --mode autopilot \
   --competition auto --problem problem.pdf --attachment data.xlsx
 ```
 
-建立 v4.2 state、标准交付目录、source packet 哈希和竞赛推断；CUMCM 同时初始化 2026 合规状态和关键事件级 AI 使用日志。无法锁定模板或缺必要文件时返回非零并写 blocker。
+建立 v4.1 state、标准交付目录、source packet 哈希和竞赛推断；CUMCM 与 MCM 分别初始化 2026/2027 合规状态和关键事件级 AI 使用日志。无法锁定模板或缺必要文件时返回非零并写 blocker。
 
-### `plan_paper_budget.py` — CUMCM 自适应页数预算
+### `plan_paper_budget.py` — CUMCM / MCM 自适应页数预算
 
-**调用时机**: Stage 8 写正文之前。摘要、官方正文和附录三账分开；官方正文按 compact/balanced/dense 或显式目标预算，小问按六维证据负担动态分配。
+**调用时机**: Stage 8 写正文之前。
+- **CUMCM**（默认）：摘要（1p）、官方正文（26–28p 硬区间）和附录（`completeness_driven` 不封顶）三账分开；
+- **MCM/ICM**（`--competition mcm`）：Summary Sheet（1p）+ 正文 + 可选 Letter/Memo + 参考文献 + 紧凑附录（`compact_reproducibility`）统一控制在 20–25 页主解答硬上限内，`Report on Use of AI` 另计。
 
 ```bash
-python scripts/plan_paper_budget.py --input cwd/analysis/page_budget_input.json \
+python scripts/plan_paper_budget.py --competition cumcm --input cwd/analysis/page_budget_input.json \
+  --output cwd/analysis/page_budget.json
+python scripts/plan_paper_budget.py --competition mcm --input cwd/analysis/page_budget_input_mcm.json \
   --output cwd/analysis/page_budget.json
 ```
 
-目标不在 26–28 页硬性区间内、输入评分无效或核心篇幅不足时非零退出。附录始终 `completeness_driven` 且不设页数上限。
+目标超出对应硬性区间、输入评分无效或核心篇幅不足时非零退出。
 
 ### `score_artifact.py` — L1 Critic 输出处理
 **调用时机**: 每个 stage 结尾
@@ -133,18 +137,28 @@ python scripts/validate_delivery.py --workspace cwd
 
 检查最终 PDF/TeX/BibTeX、`src/run_all.*`、环境、结果、图表、复现/统计/引用/算法声明一致性/页结构/视觉/评审 QA 和占位符，生成 `qa/delivery_validation.json` 与 `DELIVERY_MANIFEST.md`。非零退出码不得标记 submission-ready。
 
-### `build_ai_disclosure.py` — CUMCM 2026 AI 使用详情
+### `build_ai_disclosure.py` — CUMCM / MCM 关键事件级 AI 披露生成
 
-从真实填写的 `qa/ai_usage_log.json` 生成 `AI 工具使用详情.tex/pdf`；新 schema 按关键实质事件聚合同一目的多轮，记录提示/输出摘要、团队决定、人工修改、核验与影响文件，不导出完整聊天。缺工具版本、用途、关键过程、采纳修改或核验记录时失败；旧四字段用途记录仍可渲染。
+从真实填写的 `qa/ai_usage_log.json` 生成竞赛合规披露：
+- **CUMCM**（默认）：生成 `AI 工具使用详情.tex/pdf`；
+- **MCM/ICM**（`--competition mcm`）：生成英文 Markdown `paper_workspace/11_ai_use_report.md`（由模板拼为位于 25 页主解答之后的 `Report on Use of AI`）。
+
+新 schema 按关键实质事件聚合同一目的多轮，记录提示/输出摘要、团队决定、人工修改、核验与影响文件，不导出完整聊天。
 
 ```bash
-python scripts/build_ai_disclosure.py --log cwd/qa/ai_usage_log.json \
+python scripts/build_ai_disclosure.py --competition cumcm --log cwd/qa/ai_usage_log.json \
   --output cwd/qa/AI工具使用详情.pdf
+python scripts/build_ai_disclosure.py --competition mcm --log cwd/qa/ai_usage_log.json \
+  --output cwd/paper_workspace/11_ai_use_report.md
 ```
 
 ### `package_delivery.py` — 单文件夹版本化交付
 
-三竞赛 Stage 9 最后运行，每次新建版本化文件夹且不覆盖旧包。CUMCM 分支额外把 `01_正式提交/` 与内部复现留档严格分开，并生成支撑材料 ZIP、本地 MD5/SHA-256、2026 合规报告和 package manifest。未获得参赛队人工确认时仍生成候选包，但保留 `NOT_SUBMISSION_READY.md` 并返回非零。
+三竞赛 Stage 9 最后运行，每次新建版本化文件夹且不覆盖旧包。
+- **CUMCM** 分支把 `01_正式提交/`（`参赛论文.pdf` + `支撑材料.zip`）、`02_纸质版准备/`、`03_复现与审查留档/`、`04_本地哈希核验/` 严格分开，并输出 `qa/cumcm_submission_check.json`；
+- **MCM/ICM** 分支把 `01_正式提交/`（单文件 `<control_number>.pdf`）、`02_复现与源码留档/`、`03_QA与审查留档/`、`04_本地哈希核验/` 严格分开，并输出 `qa/mcm_submission_check.json`。
+
+未获得参赛队人工确认或硬门未闭合时仍生成候选包，但保留 `NOT_SUBMISSION_READY.md` 并返回非零。
 
 ```bash
 python scripts/package_delivery.py --workspace cwd \
@@ -155,13 +169,16 @@ python scripts/package_delivery.py --workspace cwd \
 
 ## 离线一次性脚本 (skill 维护期使用, 不在运行时跑)
 
-### `ingest_papers.py` — 91 篇 PDF 离线烘焙 → empirical_distribution.md
-**调用时机**: skill 安装后一次性运行 / 添加新 PDF 后增量更新
-**输入**: `references/papers/` 下 91 篇真国赛 PDF
-**输出**: `references/empirical_distribution.md` (字数/章节/图表/公式实测分位数)
+### `ingest_papers.py` — 离线烘焙 CUMCM / MCM 来源文档 → `empirical.json` / `empirical_manifest.json`
+**调用时机**: 维护期增量更新语料后一次性运行（原始 PDF 严格置于仓库外）
+**输出**: `competitions/<comp>/empirical.json`、`empirical_manifest.json` 或聚合 Markdown 报告
 
 ```bash
-python scripts/ingest_papers.py --papers-dir references/papers/ --output references/empirical_distribution.md
+python scripts/ingest_papers.py --competition cumcm --papers-dir <external-cumcm-pdfs> \
+  --output competitions/cumcm/empirical_notes.md
+python scripts/ingest_papers.py --competition mcm --papers-dir <external-mcm-pdfs> \
+  --json-output competitions/mcm/empirical.json \
+  --manifest-output competitions/mcm/empirical_manifest.json
 ```
 
 烘焙后的 markdown 在运行时被 L1 critic 读取；字数/图表/公式 p25/p50/p75 只作描述性先验，不是配额或硬阈值。

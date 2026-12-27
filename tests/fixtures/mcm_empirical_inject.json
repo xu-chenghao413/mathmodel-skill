@@ -1,0 +1,33 @@
+{
+  "_doc": "MCM empirical 注入验证 fixture: summary_words=350 < p25=431 → 期望 evidence 含 'status=低于 p25'.",
+  "_test_target": "score_artifact.py inject_evidence",
+  "_expected_output_contains": "p50=470, IQR=[431, 520]",
+  "stage_id": 8,
+  "iteration": 0,
+  "variant": "stage_level",
+  "scores": {
+    "1_one_page_summary": {"score": 7, "evidence": "Summary fits on page 1 but headline quantitative results are sparse"},
+    "2_section_completeness": {"score": 8, "evidence": "All prompt tasks covered within 25-page main solution"},
+    "3_communication_clarity": {"score": 8, "evidence": "14 figures, 6 tables, uniform IEEE citations"},
+    "4_novel_approach": {"score": 8, "evidence": "Baseline comparison and ablation documented"},
+    "5_reproducibility": {"score": 7, "evidence": "Parameters and random seeds listed in compact appendix"}
+  },
+  "min_score": 7,
+  "mean_score": 7.6,
+  "issues": [
+    {
+      "severity": "medium",
+      "where": "Page 1 Summary Sheet",
+      "anti_pattern_id": "A1",
+      "fix": "Add quantified headline results with units and baseline comparisons from Tables 3 and 5"
+    }
+  ],
+  "evidence_metrics": {
+    "summary_words": 350,
+    "figure_count": 14,
+    "table_count": 6,
+    "formula_count": 19,
+    "reference_count": 11
+  },
+  "verdict": "refine"
+}

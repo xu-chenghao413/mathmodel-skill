@@ -311,13 +311,74 @@ def render_tex(payload: dict[str, Any]) -> str:
 """
 
 
+def render_mcm_markdown(payload: dict[str, Any]) -> str:
+    """Render an English COMAP Report on Use of AI fragment (no top-level heading)."""
+    lines: list[str] = [
+        "This report documents all AI tools that materially assisted the team, "
+        "summarized at the key-decision-event level. All outputs were independently "
+        "verified and modified by the team, which retains full responsibility for "
+        "the submitted solution.",
+        "",
+        "## 1. AI Tools Used",
+        "",
+        "| Tool | Model / Version | Provider |",
+        "|---|---|---|",
+    ]
+    for tool in payload.get("tools", []):
+        name = str(tool["name"]).replace("|", "\\|")
+        ver = str(tool["version_or_model"]).replace("|", "\\|")
+        prov = str(tool.get("provider", "")).replace("|", "\\|")
+        lines.append(f"| {name} | {ver} | {prov} |")
+
+    lines.extend(["", "## 2. Purposes, Process, and Human Verification", ""])
+    for index, use in enumerate(payload.get("uses", []), start=1):
+        lines.extend([
+            f"### {index}. {use['purpose_and_stage']}",
+            "",
+            f"- **Prompting method and process:** {use['prompt_method_and_process']}",
+            f"- **Adoption and manual changes:** {use['adoption_and_manual_changes']}",
+            f"- **Independent verification:** {use['verification']}",
+            "",
+        ])
+        for event_idx, interaction in enumerate(use.get("key_interactions") or [], start=1):
+            lines.extend([
+                f"#### Key Event {event_idx}",
+                "",
+                f"- **Prompt summary:** {interaction['prompt_summary']}",
+                f"- **Output summary:** {interaction['output_summary']}",
+                f"- **Team decision:** {interaction['team_decision']}",
+                f"- **Manual changes:** {interaction['manual_changes']}",
+                f"- **Verification:** {interaction['verification']}",
+                f"- **Affected artifacts:** {_artifact_text(interaction['affected_artifacts'])}",
+                "",
+            ])
+
+    top_level = payload.get("key_interactions") or []
+    if top_level:
+        lines.extend(["## 3. Additional Key Material Interactions", ""])
+        for index, interaction in enumerate(top_level, start=1):
+            lines.extend([
+                f"### Event {index}: {interaction['purpose_and_stage']}",
+                "",
+                f"- **Prompt summary:** {interaction['prompt_summary']}",
+                f"- **Output summary:** {interaction['output_summary']}",
+                f"- **Team decision:** {interaction['team_decision']}",
+                f"- **Manual changes:** {interaction['manual_changes']}",
+                f"- **Verification:** {interaction['verification']}",
+                f"- **Affected artifacts:** {_artifact_text(interaction['affected_artifacts'])}",
+                "",
+            ])
+    return "\n".join(lines).rstrip() + "\n"
+
+
 def main() -> int:
     if hasattr(sys.stdout, "reconfigure"):
         sys.stdout.reconfigure(encoding="utf-8")
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--log", required=True, help="qa/ai_usage_log.json")
-    parser.add_argument("--output", required=True, help="AI 工具使用详情.pdf")
-    parser.add_argument("--no-compile", action="store_true", help="Only write the adjacent .tex file")
+    parser.add_argument("--output", required=True, help="CUMCM: AI 工具使用详情.pdf; MCM: 11_ai_use_report.md")
+    parser.add_argument("--competition", choices=("cumcm", "mcm"), default="cumcm", help="Target competition format")
+    parser.add_argument("--no-compile", action="store_true", help="CUMCM only: write the adjacent .tex file without compiling")
     args = parser.parse_args()
 
     log_path = Path(args.log).expanduser().resolve()
@@ -335,6 +396,11 @@ def main() -> int:
         return 1
 
     output_path.parent.mkdir(parents=True, exist_ok=True)
+    if args.competition == "mcm":
+        output_path.write_text(render_mcm_markdown(payload), encoding="utf-8")
+        print(json.dumps({"status": "ready", "competition": "mcm", "markdown": str(output_path)}, ensure_ascii=False))
+        return 0
+
     tex_path = output_path.with_suffix(".tex")
     tex_path.write_text(render_tex(payload), encoding="utf-8")
     if args.no_compile:

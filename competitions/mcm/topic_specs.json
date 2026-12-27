@@ -1,7 +1,5 @@
 {
-  "_doc": "MCM/ICM 题号与 task_type 路由提示。Problem category 可帮助初始分流，但交付物与子问数必须从当届题面重新提取。SEED v0.2。",
-  "_seed_version": "0.2",
-  "_seed_source": "COMAP problem categories；不包含官方数值评分或子问数统计",
+  "_doc": "MCM/ICM 题号与 task_type 路由提示 (v1.1)。结合 COMAP 题型定义与 85 份 2022–2025 O 奖实测方法分布；交付物与子问数仍必须从当届题面重新提取。",
   "competition": "mcm",
   "official_name": "Mathematical / Interdisciplinary Contest in Modeling",
   "duration_h": 96,
@@ -9,14 +7,15 @@
   "language": "en",
   "compiler": "pdflatex",
   "default_subproblem_count": null,
-  "subproblem_count_iqr": null,
+  "subproblem_count_iqr": [3, 6],
   "topics": {
     "A": {
       "label": "MCM Problem A",
       "category": "Continuous",
       "primary_type": "continuous_modeling",
       "task_type_key": "A_continuous",
-      "typical_problems": ["PDE / ODE 系统", "物理建模", "流体 / 热传导"],
+      "typical_problems": ["ODE / PDE 动力系统", "物理/热力学建模", "生态系统演化", "连续优化"],
+      "observed_top_methods": ["Sensitivity/Perturbation", "ODE/PDE Dynamical Systems", "Statistical/Monte Carlo", "Optimization"],
       "expected_subproblem_count": null
     },
     "B": {
@@ -24,7 +23,8 @@
       "category": "Discrete",
       "primary_type": "discrete_optimization",
       "task_type_key": "B_discrete",
-      "typical_problems": ["组合优化", "图论", "调度"],
+      "typical_problems": ["组合优化 / MILP", "多目标帕累托权衡", "空间选址与调度", "离散博弈与元胞自动机"],
+      "observed_top_methods": ["Sensitivity/Perturbation", "LP/MILP/Multi-objective Optimization", "MCDA (AHP/TOPSIS/Entropy)", "Metaheuristics (GA/SA/PSO)"],
       "expected_subproblem_count": null
     },
     "C": {
@@ -32,7 +32,8 @@
       "category": "Data Insights",
       "primary_type": "data_analysis",
       "task_type_key": "C_data",
-      "typical_problems": ["大数据分析", "预测", "机器学习"],
+      "typical_problems": ["大规模数据探索与清洗", "时序/回归预测", "可解释机器学习与特征归因", "统计推断与不确定性区间"],
+      "observed_top_methods": ["Statistical/Regression/Time Series", "Sensitivity/Bootstrap", "Tree/Boosting/SHAP/SVM", "Deep Learning/LSTM"],
       "expected_subproblem_count": null
     },
     "D": {
@@ -40,7 +41,8 @@
       "category": "Operations Research / Network Science",
       "primary_type": "network_or_systems",
       "task_type_key": "D_network",
-      "typical_problems": ["网络流", "供应链", "运筹"],
+      "typical_problems": ["复杂网络与级联失效", "多商品网络流与供应链", "排队论与运筹调度", "基础设施韧性评估"],
+      "observed_top_methods": ["Network/Graph/OR", "Sensitivity/Perturbation", "Statistical/Markov", "MCDA", "Optimization"],
       "expected_subproblem_count": null
     },
     "E": {
@@ -48,7 +50,8 @@
       "category": "Sustainability / Environmental",
       "primary_type": "interdisciplinary",
       "task_type_key": "E_interdisciplinary",
-      "typical_problems": ["环境建模", "可持续性", "跨学科"],
+      "typical_problems": ["可持续发展综合评价", "气候与生态-经济耦合模型", "环境政策情景仿真", "资源承载力与碳核算"],
+      "observed_top_methods": ["Sensitivity/Perturbation", "MCDA (AHP/Entropy/TOPSIS)", "Statistical/Regression", "ODE/PDE", "Optimization"],
       "expected_subproblem_count": null
     },
     "F": {
@@ -56,9 +59,10 @@
       "category": "Policy",
       "primary_type": "policy_modeling",
       "task_type_key": "F_policy",
-      "typical_problems": ["公共政策", "社会问题", "成本效益"],
+      "typical_problems": ["公共政策建模与成本效益分析", "多利益相关方博弈与公平性", "社会技术系统演化", "政策简报 / Memo"],
+      "observed_top_methods": ["Sensitivity/Perturbation", "MCDA (AHP/Entropy/TOPSIS)", "Statistical/Regression", "Game Theory/ABM"],
       "expected_subproblem_count": null,
-      "_note": "是否要求 Memo / Letter 只由当前题目决定，不按题号硬编码。"
+      "_note": "是否要求 Memo / Letter 只由当前题目决定（实测 2022–2025 O 奖中 F 题 50%、B/D 题 40% 含 Memo/Letter），不按题号硬编码。"
     }
   }
 }

@@ -1,8 +1,6 @@
-<!-- SEED v0.2 — optional English phrasing prompts; not a scoring rubric. -->
+# MCM/ICM Clean-Room English Phrase Bank (v1.1)
 
-# MCM Phrase Bank (SEED v0.2)
-
-> 英文学术句式库，按论文位置分组。只在句式准确表达团队真实证据时使用；命中句式不直接触发 pass。
+> Clean-room English academic writing scaffolds organized by paper section. Populate every placeholder strictly with verified team results, equations, and citations; matching a scaffold phrase never substitutes for mathematical evidence.
 
 ---
 

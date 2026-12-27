@@ -268,6 +268,27 @@ class RenderMetadataTests(unittest.TestCase):
         self.assertIn(r"\ifnum\value{mathmodelbodypages}>30", template)
         self.assertIn("MATHMODEL:OPTIONAL cumcm_no_ai_statement BEGIN", template)
 
+    def test_mcm_template_is_anonymous_rules_aligned_and_guarded(self) -> None:
+        template = (
+            ROOT / "templates" / "latex" / "mcm" / "main.tex"
+        ).read_text(encoding="utf-8")
+        markers = render_paper.SECTION_MARKER_RE.findall(template)
+
+        self.assertIn(r"\documentclass[12pt,letterpaper]{article}", template)
+        self.assertIn(r"\usepackage[margin=1in]{geometry}", template)
+        self.assertIn("pdfauthor={}", template)
+        self.assertNotIn(r"\tableofcontents", template)
+        self.assertNotIn(r"\author", template)
+        self.assertEqual(
+            set(markers),
+            set(render_paper.SECTION_TO_FILE) | {"ai_use_report"},
+        )
+        self.assertEqual(len(markers), len(set(markers)))
+        self.assertIn("MCM Summary Sheet must fit on page 1", template)
+        self.assertIn("MCM main solution exceeds 25 pages", template)
+        self.assertIn(r"\ifnum\value{mathmodelmainpages}>25", template)
+        self.assertIn("MATHMODEL:OPTIONAL ai_use_report BEGIN", template)
+
 
 @unittest.skipUnless(
     has_cumcm_latex_toolchain(),

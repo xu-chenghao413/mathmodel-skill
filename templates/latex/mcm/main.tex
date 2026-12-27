@@ -1,6 +1,11 @@
-% SEED v0.4 — MCM/ICM generic LaTeX assembly template
-% Used by scripts/render_paper.py --competition mcm
-% COMAP 2027 baseline: readable type >=12pt; complete main solution <=25 pages.
+% SPDX-License-Identifier: MIT
+% Copyright (c) 2026 handsomeZR-netizen (historical portions)
+% Copyright (c) 2026 xu-chenghao413 (public-release additions and modifications)
+%
+% Original MCM/ICM 2027 electronic-paper assembly template for mathmodel-skill.
+% COMAP 2027 baseline: English, readable type >=12pt, complete main solution
+% (Summary Sheet + body + references + appendix + required deliverables) <=25 pages;
+% the optional AI-use report follows outside the 25-page main solution limit.
 
 \documentclass[12pt,letterpaper]{article}
 
@@ -29,8 +34,14 @@
     filecolor=magenta,
     urlcolor=blue,
     citecolor=blue,
+    pdfauthor={},
+    pdftitle={},
+    pdfsubject={},
+    pdfkeywords={}
 }
+\urlstyle{same}
 
+\captionsetup{font=small,labelfont=bf}
 \lstset{
     basicstyle=\small\ttfamily,
     breaklines=true,
@@ -38,7 +49,13 @@
     numbers=left,
     numberstyle=\tiny,
     showstringspaces=false,
+    columns=fullflexible,
+    keepspaces=true,
 }
+
+% Pandoc may emit \tightlist in a LaTeX fragment.
+\providecommand{\tightlist}{%
+    \setlength{\itemsep}{0pt}\setlength{\parskip}{0pt}}
 
 % MATHMODEL_* fields are fail-closed render tokens. render_paper.py replaces
 % every token from decision_log.paper_metadata or explicit CLI arguments.
@@ -51,6 +68,9 @@
 
 \titlespacing*{\section}{0pt}{12pt}{6pt}
 \titlespacing*{\subsection}{0pt}{10pt}{4pt}
+
+% Compile-time page guard counter for the 25-page COMAP main-solution limit.
+\newcounter{mathmodelmainpages}
 
 \begin{document}
 
@@ -67,8 +87,15 @@
 \section*{Summary}
 % MATHMODEL:SECTION abstract
 
-\textbf{Keywords:} MATHMODEL_MCM_KEYWORDS
+\par\noindent\textbf{Keywords:} MATHMODEL_MCM_KEYWORDS
+
+% Enforce COMAP's one-page Summary Sheet requirement during compilation.
 \clearpage
+\ifnum\value{page}=2\relax\else
+  \PackageError{mathmodel-mcm}
+    {MCM Summary Sheet must fit on page 1}
+    {Shorten the title, summary, or keywords so the body starts on page 2.}
+\fi
 
 % The section Markdown files own their headings. A table of contents is not
 % emitted by default because it consumes the 25-page solution budget. Add one
@@ -95,6 +122,19 @@
 
 \appendix
 % MATHMODEL:SECTION appendix_code
+
+% Flush deferred floats from the main solution and appendix before checking
+% COMAP's 25-page main-solution ceiling. \clearpage increments \value{page}
+% past the final content page without emitting a trailing blank page at
+% \end{document}.
+\clearpage
+\setcounter{mathmodelmainpages}{\numexpr\value{page}-1\relax}
+\typeout{MATHMODEL:MCM_MAIN_PAGES=\arabic{mathmodelmainpages}}
+\ifnum\value{mathmodelmainpages}>25\relax
+  \PackageError{mathmodel-mcm}
+    {MCM main solution exceeds 25 pages}
+    {Shorten the main solution, references, or appendix to at most 25 pages. Only the optional AI-use report is excluded.}
+\fi
 
 % COMAP 2027: this report follows the main solution and is excluded from its
 % 25-page limit. AI tools must also be disclosed/cited where the rules require.

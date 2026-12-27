@@ -103,6 +103,40 @@ class PaperBudgetTest(unittest.TestCase):
         self.assertTrue(accounting["sum_matches_target"])
         self.assertIn("under_12_percent", plans["Q2"]["justification_flags"])
 
+    def test_mcm_profiles_and_25_page_unified_accounting(self) -> None:
+        expected_targets = {"compact": 22, "balanced": 24, "dense": 25}
+        for profile, expected in expected_targets.items():
+            with self.subTest(profile=profile):
+                budget = PLANNER.build_budget(
+                    {"competition": "mcm", "profile": profile, "questions": equal_questions(3)}
+                )
+                self.assertEqual(budget["competition"], "mcm")
+                self.assertEqual(budget["summary_sheet"]["pages"], 1)
+                self.assertFalse(budget["summary_sheet"]["counted_separately"])
+                self.assertEqual(budget["main_solution"]["target_pages"], expected)
+                self.assertLessEqual(budget["main_solution"]["target_pages"], 25)
+                self.assertTrue(budget["main_solution"]["accounting"]["sum_matches_target"])
+                self.assertFalse(budget["appendix"]["counted_separately"])
+                self.assertEqual(budget["appendix"]["allocation_policy"], "compact_reproducibility")
+                self.assertTrue(budget["ai_report"]["counted_separately"])
+                self.assertIsNone(budget["ai_report"]["page_cap"])
+
+    def test_mcm_target_over_25_is_rejected_and_stakeholder_deliverable_reserves_page(self) -> None:
+        with self.assertRaisesRegex(PLANNER.BudgetError, "exceeds"):
+            PLANNER.build_budget(
+                {"competition": "mcm", "main_solution_target": 26, "questions": equal_questions(3)}
+            )
+        budget = PLANNER.build_budget(
+            {
+                "competition": "mcm",
+                "profile": "dense",
+                "has_stakeholder_deliverable": True,
+                "questions": equal_questions(3),
+            }
+        )
+        self.assertEqual(budget["main_solution"]["sections"]["stakeholder_deliverable"]["pages"], 1)
+        self.assertTrue(budget["main_solution"]["accounting"]["sum_matches_target"])
+
 
 if __name__ == "__main__":
     unittest.main()

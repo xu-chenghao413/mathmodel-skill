@@ -65,11 +65,11 @@
 
 ### 已提供赛题
 
-1. 读 `references/autopilot_delivery.md`、`references/deliverable_contract.md`、`references/nature_capability_router.md`；若为 CUMCM，先读并核验 `competitions/cumcm/current_rules.md`，再读 `references/cumcm_2026_compliance.md`。
+1. 读 `references/autopilot_delivery.md`、`references/deliverable_contract.md`、`references/nature_capability_router.md`；若为 CUMCM，先读并核验 `competitions/cumcm/current_rules.md`，再读 `references/cumcm_2026_compliance.md`；若为 MCM/ICM，先读并核验 `competitions/mcm/current_rules.md`，再读 `references/mcm_2027_compliance.md`。
 2. agent 运行 `scripts/bootstrap_run.py` 初始化/恢复工作区，不覆盖已有 state。
 3. 推断竞赛/题号/语言，低置信且影响模板时才问一次。
 4. 连续执行 Stage 0-9；按阶段路由分别安装的可选 skills，外部目录只读且不复制其内容。
-5. 运行 `scripts/validate_delivery.py`，再用 `scripts/package_delivery.py` 生成版本化交付文件夹；CUMCM 还须先生成 AI 详情。有人工确认 blocker 时保留候选包但不得标记 submission-ready。
+5. 运行 `scripts/validate_delivery.py`，再用 `scripts/package_delivery.py` 生成版本化交付文件夹；CUMCM 须先生成 `AI 工具使用详情.pdf`，MCM 须先生成 `11_ai_use_report.md`。有人工确认 blocker 时保留候选包但不得标记 submission-ready。
 
 ### 未提供赛题或要求逐步协作
 
@@ -120,6 +120,8 @@
 - `references/deliverable_contract.md` — 最终交付包与 hard gates
 - `competitions/cumcm/current_rules.md` — 可核验的 CUMCM 官方基线和来源链接
 - `references/cumcm_2026_compliance.md` — CUMCM 官方基线之上的维护者交付策略、AI 详情、匿名、20 MB 与打包规则
+- `competitions/mcm/current_rules.md` — 可核验的 COMAP MCM/ICM 2027 官方基线和来源链接
+- `references/mcm_2027_compliance.md` — MCM/ICM 官方基线之上的维护者交付策略、25 页四账、AI 报告、匿名与打包规则
 - `competitions/<comp>/README.md` — 各竞赛差异点
 - `scripts/score_artifact.py` — L1 评分 + verdict 计算 (Codex shell 直接调用)
 

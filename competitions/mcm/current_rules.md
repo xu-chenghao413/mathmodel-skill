@@ -21,4 +21,4 @@
 - Verify all AI-generated content and citations and correct inaccuracies, inconsistencies, or plagiarism risks.
 - Append a section titled **Report on Use of AI** after the 25-page solution. That report is not counted toward the 25-page solution limit.
 
-The empirical file deliberately contains no numeric distribution; it must never be used to replace the current official limit.
+Empirical percentiles live in `empirical.json` and `empirical_notes.md`; they serve strictly as observational anomaly hints and must never override COMAP's current official limits.

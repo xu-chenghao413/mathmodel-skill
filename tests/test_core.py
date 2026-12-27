@@ -97,7 +97,7 @@ class PackageIntegrityTests(unittest.TestCase):
         self.assertEqual(stages, list(range(10)))
 
     def test_anti_pattern_counts_and_deferred_state(self) -> None:
-        expected = {"cumcm": 42, "mcm": 16, "diangong": 12}
+        expected = {"cumcm": 42, "mcm": 43, "diangong": 12}
         pattern = re.compile(r"^###\s+([A-Z]\d+)\.\s", re.MULTILINE)
 
         for competition, count in expected.items():
@@ -177,6 +177,21 @@ class ScoreArtifactTests(unittest.TestCase):
             "不在 empirical 字段",
             score_artifact.inject_evidence("abstract_chars", 700, diangong),
         )
+
+        mcm_emp = score_artifact.load_empirical("mcm")
+        self.assertEqual(mcm_emp["source"]["papers_total"], 92)
+        self.assertEqual(mcm_emp["source"]["papers_extracted"], 85)
+        self.assertEqual(set(mcm_emp["by_topic"].keys()), set("ABCDEF"))
+        mcm_fixture = load_fixture("mcm_empirical_inject.json")
+        ok, message = score_artifact.validate_critique(mcm_fixture, 8, "mcm")
+        self.assertTrue(ok, message)
+        mcm_evidence = score_artifact.inject_evidence(
+            "summary_words",
+            mcm_fixture["evidence_metrics"]["summary_words"],
+            mcm_emp,
+        )
+        self.assertIn(mcm_fixture["_expected_output_contains"], mcm_evidence)
+        self.assertIn("status=低于 p25", mcm_evidence)
 
         empirical_fixture = load_fixture("cumcm_empirical_inject.json")
         ok, message = score_artifact.validate_critique(
@@ -432,29 +447,34 @@ class ScoreArtifactTests(unittest.TestCase):
             )
 
     def test_stage5_aggregate_fixtures_and_persistence(self) -> None:
-        passing = load_fixture("cumcm_stage5_per_qi.json")
-        result = score_artifact.compute_stage5_verdict(
-            passing["qi_results"], passing["qi_weights"]
-        )
-        expected = passing["_expected_output"]
-        self.assertEqual(result["verdict"], expected["verdict"])
-        self.assertEqual(result["review_qis"], expected["review_qis"])
-        self.assertEqual(result["refine_qis"], expected["refine_qis"])
-        self.assertEqual(result["weighted_min"], expected["weighted_min"])
-        self.assertAlmostEqual(
-            result["weighted_mean"], expected["weighted_mean_approx"], places=2
-        )
+        for per_qi_file, partial_file in (
+            ("cumcm_stage5_per_qi.json", "cumcm_stage5_refine_partial.json"),
+            ("mcm_stage5_per_qi.json", "mcm_stage5_refine_partial.json"),
+        ):
+            with self.subTest(fixture=per_qi_file):
+                passing = load_fixture(per_qi_file)
+                result = score_artifact.compute_stage5_verdict(
+                    passing["qi_results"], passing["qi_weights"]
+                )
+                expected = passing["_expected_output"]
+                self.assertEqual(result["verdict"], expected["verdict"])
+                self.assertEqual(result["review_qis"], expected["review_qis"])
+                self.assertEqual(result["refine_qis"], expected["refine_qis"])
+                self.assertEqual(result["weighted_min"], expected["weighted_min"])
+                self.assertAlmostEqual(
+                    result["weighted_mean"], expected["weighted_mean_approx"], places=2
+                )
 
-        partial = load_fixture("cumcm_stage5_refine_partial.json")
-        partial_result = score_artifact.compute_stage5_verdict(
-            partial["qi_results"], partial["qi_weights"]
-        )
-        self.assertEqual(
-            partial_result["verdict"], partial["_expected_output"]["verdict"]
-        )
-        self.assertEqual(
-            partial_result["refine_qis"], partial["_expected_output"]["refine_qis"]
-        )
+                partial = load_fixture(partial_file)
+                partial_result = score_artifact.compute_stage5_verdict(
+                    partial["qi_results"], partial["qi_weights"]
+                )
+                self.assertEqual(
+                    partial_result["verdict"], partial["_expected_output"]["verdict"]
+                )
+                self.assertEqual(
+                    partial_result["refine_qis"], partial["_expected_output"]["refine_qis"]
+                )
 
         qi_results = passing["qi_results"][:2]
         result = score_artifact.compute_stage5_verdict(qi_results, None)

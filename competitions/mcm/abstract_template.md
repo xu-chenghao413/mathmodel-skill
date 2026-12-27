@@ -1,71 +1,75 @@
-# MCM/ICM Summary Sheet content template
+# MCM/ICM Summary Sheet & Conditional Deliverable Template
 
-> `01_abstract.md` contains only the Summary text; `main.tex` supplies the heading and first-page wrapper. Confirm the current COMAP form and problem-specific requirements before rendering.
+> `01_abstract.md` contains only the Summary body text; `templates/latex/mcm/main.tex` supplies the COMAP Summary Sheet banner, `Problem Chosen`, `Team Control Number`, `Title`, `Keywords`, and a compile-time `\PackageError` guard ensuring Page 1 never overflows. Confirm current-year COMAP instructions before rendering.
 
-## What the first-page Summary must communicate
+## What Page 1 (Summary Sheet) Must Communicate
 
-A fast reader should be able to identify:
+A 30-second judge reading only Page 1 should immediately see:
 
-1. the decision or phenomenon being modeled;
-2. the team's decomposition and why each method fits;
-3. the most decision-relevant results, with units and traceable sources;
-4. how the results were tested;
-5. one important limitation or condition for use.
+1. **Problem stakes & scope**: what decision or phenomenon is modeled under which constraints;
+2. **Task decomposition & implemented models**: which specific methods solve each subproblem and why they fit;
+3. **Traceable headline results**: quantified answers with physical units, baselines, and pointers to body tables/figures;
+4. **Validation & robustness bounds**: how the model was stress-tested and where the recommendation breaks down;
+5. **Decision takeaway**: actionable implications (and transfer/recalibration conditions).
 
-COMAP's page requirement is authoritative; this repository does not impose a universal word count or a fixed number of results.
+Across 85 text-extractable 2022–2025 Outstanding Winner papers, Summary Sheet length has `p25 / p50 / p75 = 431 / 470 / 520` English words (`mean = 452`) and `3–4` keywords. Treat these as anomaly checks, never rigid quotas.
 
-## Fillable Summary text
+## Fillable Summary Sheet Scaffold
 
 ```text
-We address {decision/problem} under {important constraints and data scope}. We divide the
-problem into {subproblems and dependency}, because {reason the decomposition is useful}.
+To address {decision or phenomenon} under {key constraints and data scope}, we decompose the
+problem into {subproblems and coupling}, reflecting {core structural mechanism}.
 
-For {subproblem 1}, we formulate {model and objective} and solve it with {method}. For
-{subproblem 2}, we use {upstream result/version} to {purpose}. {Additional method} is used
-only where {evidence for the design choice}. We compare the final design with {credible
-baseline or alternative}.
+For {Task 1}, we formulate {implemented model name and objective} and solve it via {solver/algorithm},
+obtaining {headline result A + value + unit + baseline comparison}. Building on {upstream output
+and section reference}, {Task 2} incorporates {new mechanism/constraint} to yield {headline result B
++ value + unit}. For {remaining tasks}, we apply {method} and evaluate trade-offs across {scenarios}.
 
-The analysis yields {result A, value, unit, reference to table/figure}, {result B}, and
-{result C when material}. {Validation method} shows {quantified error/feasibility/robust
-range}. The conclusion changes when {failure condition or material assumption}.
+Validation via {LHS/Sobol joint perturbation / rolling-origin CV / exact baseline comparison} shows
+that {primary metric or policy} remains within {quantified stability band} across {realistic parameter
+range}, whereas {failure condition or tipping point} reverses {affected conclusion}.
 
-These results support {specific decision or interpretation}. They should be recalibrated
-when {data, environment, or stakeholder condition} changes.
-
-Keywords: {problem domain}, {core method}, {validation method}, {application}
+These findings support {specific actionable recommendation} (summarized in plain language in our
+{Memo/Letter}, if required). Applying the framework to {new context} requires recalibrating
+{parameters/data} and re-checking {key assumption}.
 ```
 
-Every number must already exist in the body or a saved result artifact. Do not put an expected improvement, fabricated example, or unverified citation on the Summary Sheet.
+*(Keywords are injected into `\textbf{Keywords:}` via `decision_log.paper_metadata.keywords` or `--keywords`; do not duplicate them inside `01_abstract.md`.)*
 
-## Conditional letter or memo
+## Conditional Stakeholder Letter / Memo
 
-Create a stakeholder deliverable only if the current problem explicitly asks for one. Put it in the main solution before References and count it inside the official page limit unless the problem states otherwise.
+Include a stakeholder deliverable **only** if the current year's problem statement explicitly asks for one. Place it in the main solution before `References` and budget it inside the 25-page ceiling unless the official prompt states otherwise.
 
 ```text
-Dear {named role or stakeholder},
+**MEMORANDUM**
+**TO:** {Named Decision-Maker or Stakeholder Role}
+**FROM:** Team #{Control Number}
+**DATE:** {Contest Date}
+**SUBJECT:** {Action-Oriented Subject Line}
 
-{Why this decision matters, in the stakeholder's language.}
+{One crisp paragraph framing why this decision matters now, in stakeholder terms.}
 
-Our analysis of {scope and evidence} indicates {plain-language finding}. We recommend:
+Our quantitative analysis of {scope and data} points to {plain-English headline finding}.
+We recommend the following prioritized actions:
 
-1. {Action}, because {evidence and expected effect}.
-2. {Action}, because {evidence and expected effect}.
-3. {Additional action only when supported}.
+1. **{Action 1}** — {Expected quantified impact, timeline, and trade-off in plain language.}
+2. **{Action 2}** — {Expected quantified impact, timeline, and trade-off in plain language.}
+3. **{Action 3 (only if evidence-backed)}** — {Expected impact and resource requirement.}
 
-These recommendations assume {material assumption}. Revisit them if {measurable trigger}
-changes, because {affected conclusion}.
+**Conditions and Review Triggers:** These recommendations assume {material assumption}. Revisit
+the plan if {measurable trigger} exceeds {threshold}, which shifts {affected outcome}.
 
 Sincerely,
-Team #{control number}
+Team #{Control Number}
 ```
 
-Use as many recommendations as the evidence supports; the repository does not impose a universal count. Remove formulas and unexplained jargon, but retain the caveat and traceable reasoning.
+## Final Verification Checklist
 
-## Final checks
-
-- [ ] page 1 uses the current Summary Sheet and contains no identity information;
-- [ ] the title, problem choice, and control number placeholders are replaced;
-- [ ] the Summary agrees with the body, figures, and saved results;
-- [ ] no forced claim of novelty appears without a specific implemented difference;
-- [ ] any problem-specific deliverable follows the exact current prompt;
-- [ ] AI-assisted material and tools are cited/disclosed under the current rules.
+- [ ] Page 1 contains strictly the Summary Sheet with zero overflow to Page 2;
+- [ ] `Problem Chosen`, `Team Control Number`, `Title`, and `Keywords` placeholders are replaced;
+- [ ] Every headline number agrees with the final body tables, figures, and `results/` artifacts;
+- [ ] Method names match equations, code, and `qa/algorithm_claim_consistency.json`;
+- [ ] At least one concrete validation check and one failure boundary appear on Page 1;
+- [ ] Conditional Memo/Letter matches the exact current prompt (neither omitted nor added unrequested);
+- [ ] Zero student, advisor, or school identity leaks anywhere;
+- [ ] AI tools are cited/disclosed under COMAP rules and `11_ai_use_report.md` is appended after Page 25.

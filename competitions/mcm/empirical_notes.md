@@ -1,15 +1,162 @@
-# MCM/ICM evidence gap
+# MCM/ICM 美赛实测分布 (empirical_notes)
 
-`empirical.json` deliberately records `papers_total = 0` and contains no numeric distribution. Earlier seed values for words, figures, formulas, references, or letters were maintainer estimates, not measured samples or official COMAP thresholds, and have been removed.
+> **结构化数据见同目录 `empirical.json`** — 本文件是人读副本，运行时不直接读取。
+> 数据源: 从公开历年 MCM/ICM Outstanding Winner 归档（2022–2025，覆盖全部 A–F 题型）中按题型均衡收集 92 份来源 PDF，其中 85 份可自动提取足够英文正文并进入统计。
+> 由 `scripts/ingest_papers.py --competition mcm` 离线烘焙。所有原始 PDF 严格保留在仓库外（见根目录 `PROVENANCE.md`）。
+> L1 critic 需要经验锚点或异常提示时，由 `score_artifact.py` 从 `empirical.json` 读取分位数据并单独展示；这些观察值不是 COMAP 官方规则或获奖门槛。
 
-## What is authoritative
+---
 
-- current submission constraints: the official link in `current_rules.md`;
-- problem-specific deliverables: the current contest problem;
-- team results: reproducible code, data, and saved artifacts.
+## 1. 整体分布 (全部 85 篇可提取 O 奖样本)
 
-`winning_patterns.md`, `anti_patterns.md`, and `paper_skeleton.md` remain maintainer-authored review aids. They cannot support award predictions or numeric paper-shape targets.
+| 指标 | min | p25 | p50 (median) | p75 | max | mean |
+|------|-----|-----|---------|-----|-----|------|
+| 全文英文词数 | 4384 | 6044 | 6769 | 7593 | 9603 | 6809.6 |
+| 全文字符总数 | 41282 | 49527 | 54364 | 61034 | 84139 | 55792.9 |
+| PDF 总页数（含 AI 报告） | 22 | 25 | 25 | 25 | 33 | 25.4 |
+| 主解答页数（不含 AI 报告） | 22 | 25 | 25 | 25 | 30* | 24.9 |
+| 主章节数 | 2 | 5 | 7 | 8 | 15 | 7.0 |
+| 子章节数 | 8 | 16 | 18 | 22 | 53 | 19.3 |
+| 图数（去重 `Figure/Fig.`） | 1 | 11 | 13 | 16 | 25 | 14.0 |
+| 表数（去重 `Table`） | 0 | 3 | 5 | 8 | 15 | 5.5 |
+| 编号公式数 | 0 | 7 | 17 | 23 | 52 | 16.8 |
+| Summary Sheet 英文词数 | 0* | 431 | 470 | 520 | 720 | 452.0 |
+| Summary 5 锚点命中数 | 0* | 3 | 3 | 4 | 5 | 3.3 |
+| 关键词数 | 0 | 3 | 4 | 4 | 8 | 3.3 |
+| 参考文献条目数 | 0 | 7 | 9 | 12 | 27 | 9.9 |
 
-## Before adding empirical data
+> *注：个别样本因扫描/栅格化摘要页或 AI 报告标题写法非标准，导致 `summary_words=0` 或 `main_solution_pages>25`（解析器未切出 AI 报告页边界）。详见 §6 使用限制。
 
-Document provenance and permitted use, record year/problem/award labels separately, report extraction failures, retain per-group sample sizes, and review outliers before committing aggregate statistics. Update `empirical.json` only after the process can be reproduced and audited.
+---
+
+## 2. 结构与写作质量信号
+
+- **Summary 含显式单位定量结果比例**: 36.5%（保守正则匹配带单位数字；实际高分摘要常兼含无单位指标与排名）
+- **Summary 功能锚点完整命中 (≥4/5 锚点)**: 48.2%
+- **Summary 功能锚点基本命中 (≥3/5 锚点)**: 82.4%
+- **含灵敏度 / 稳健性分析章节比例**: 88.2%（方法词命中率 78/85 = 91.8%）
+- **含符号表（Notation / Nomenclature）比例**: 87.1%
+- **含模型优缺点评价（Strengths & Weaknesses）比例**: 82.4%
+- **含显式模型假设章节比例**: 55.3%（其余多将假设与问题分析或分模型章节合并）
+- **含目录（TOC）比例**: 61.2%（2022–2024 约 90%；2025 压缩归档样本中第 2 页多为栅格化图像，文本解析不可见）
+- **含 Letter / Memo / Policy Brief 比例**: 27.1%（严格随题目要求分布：F 题 50.0%、B 题 40.0%、D 题 40.0%、E 题 20.0%、A 题 7.1%、C 题 6.7%）
+- **25 页内设独立 Appendix 比例**: 16.5%（多数 O 奖论文将 25 页集中用于主模型、图表与讨论，避免冗长代码倾倒）
+- **附 `Report on Use of AI` 比例**: 2022 年 0%、2023 年 0%、2024 年 30.4%、2025 年 39.3%（反映 COMAP 2024 起 AI 政策落地趋势）
+
+---
+
+## 3. 按年份分布 (2022–2025)
+
+| 年份 | n | 英文词数 p25/p50/p75 | 主解答页数 p50 | 图数 p25/p50/p75 | 表数 p25/p50/p75 | 公式数 p25/p50/p75 | Summary 词数 p50 | 附 AI 报告比例 |
+|------|---|----------------------|----------------|------------------|------------------|--------------------|------------------|----------------|
+| 2022 | 15 | 6106 / 6770 / 7468 | 25 | 10 / 13 / 16 | 3 / 6 / 10 | 3 / 17 / 29 | 485 | 0.0% |
+| 2023 | 19 | 6352 / 7424 / 8560 | 25 | 12 / 15 / 18 | 3 / 6 / 10 | 13 / 18 / 23 | 503 | 0.0% |
+| 2024 | 23 | 6769 / 7146 / 7956 | 25 | 12 / 15 / 17 | 3 / 4 / 6 | 15 / 20 / 25 | 472 | 30.4% |
+| 2025 | 28 | 5187 / 5800 / 6753 | 25 | 11 / 13 / 15 | 2 / 4 / 8 | 0 / 15 / 20 | 442 | 39.3% |
+
+---
+
+## 4. 按题号分布 (A–F)
+
+### Problem A — Continuous (n=14)
+
+| 指标 | p25 | p50 | p75 |
+|------|-----|-----|-----|
+| 全文英文词数 | 6044 | 6766 | 7020 |
+| 主解答页数 | 24 | 25 | 25 |
+| 图数 | 18 | 20 | 21 |
+| 表数 | 3 | 4 | 6 |
+| 公式数 | 16 | 20 | 23 |
+| Summary 词数 | 444 | 496 | 536 |
+
+- 高频方法族：Sensitivity/Perturbation (14/14)、ODE/PDE Dynamical Systems (8/14)、Statistical/Monte Carlo (4/14)、Optimization (3/14)。特征：**图数最高（中位 20）**，物理/动力演化曲线与相图密集。
+
+### Problem B — Discrete (n=15)
+
+| 指标 | p25 | p50 | p75 |
+|------|-----|-----|-----|
+| 全文英文词数 | 5434 | 6947 | 7424 |
+| 主解答页数 | 25 | 25 | 25 |
+| 图数 | 11 | 12 | 15 |
+| 表数 | 2 | 4 | 10 |
+| 公式数 | 1 | 18 | 21 |
+| Summary 词数 | 441 | 455 | 546 |
+
+- 高频方法族：Sensitivity (15/15)、LP/MILP/NLP/Multi-objective Optimization (11/15)、MCDA/AHP/TOPSIS/Entropy (8/15)、Heuristic/GA/SA/PSO (7/15)、Game Theory/ABM/CA (5/15)。特征：**灵敏度分析命中率 100%**，常结合优化与评价/博弈。
+
+### Problem C — Data Insights (n=15)
+
+| 指标 | p25 | p50 | p75 |
+|------|-----|-----|-----|
+| 全文英文词数 | 5340 | 6299 | 7525 |
+| 主解答页数 | 25 | 25 | 25 |
+| 图数 | 12 | 13 | 15 |
+| 表数 | 5 | 7 | 9 |
+| 公式数 | 6 | 15 | 17 |
+| Summary 词数 | 456 | 483 | 545 |
+
+- 高频方法族：Statistical/Regression/Time Series (15/15)、Sensitivity/Bootstrap (13/15)、Tree/Boosting/SHAP/SVM (11/15)、MCDA/PCA (6/15)、Deep Learning/LSTM/NN (6/15)。特征：**表数最高（中位 7）**，重特征工程、对比实验与可解释性。
+
+### Problem D — Operations Research / Network Science (n=10)
+
+| 指标 | p25 | p50 | p75 |
+|------|-----|-----|-----|
+| 全文英文词数 | 6106 | 6352 | 6770 |
+| 主解答页数 | 23 | 25 | 25 |
+| 图数 | 10 | 12 | 16 |
+| 表数 | 3 | 5 | 8 |
+| 公式数 | 5 | 23 | 28 |
+| Summary 词数 | 439 | 467 | 474 |
+
+- 高频方法族：Network/Graph/OR (9/10)、Sensitivity (8/10)、Statistical/Markov (7/10)、MCDA (6/10)、Optimization (5/10)、Game Theory/ABM (4/10)。特征：**公式中位数并列最高（23）**，附录比例最高（40%）。
+
+### Problem E — Sustainability / Environmental (n=15)
+
+| 指标 | p25 | p50 | p75 |
+|------|-----|-----|-----|
+| 全文英文词数 | 6542 | 7146 | 7788 |
+| 主解答页数 | 25 | 25 | 25 |
+| 图数 | 11 | 13 | 16 |
+| 表数 | 3 | 5 | 8 |
+| 公式数 | 15 | 23 | 29 |
+| Summary 词数 | 431 | 473 | 508 |
+
+- 高频方法族：Sensitivity (14/15)、MCDA/AHP/TOPSIS/Entropy (12/15)、Statistical/Regression (11/15)、ODE/PDE (5/15)、Optimization (5/15)。特征：**综合评价 + 动力学/情景仿真耦合常见**，Summary 定量命中率最高（66.7%）。
+
+### Problem F — Policy (n=16)
+
+| 指标 | p25 | p50 | p75 |
+|------|-----|-----|-----|
+| 全文英文词数 | 6549 | 7720 | 8560 |
+| 主解答页数 | 25 | 25 | 25 |
+| 图数 | 11 | 13 | 16 |
+| 表数 | 2 | 3 | 6 |
+| 公式数 | 0 | 14 | 23 |
+| Summary 词数 | 379 | 470 | 525 |
+
+- 高频方法族：Sensitivity (14/16)、MCDA/AHP/TOPSIS/Entropy (13/16)、Statistical/Regression (13/16)、Game Theory/ABM/CA (4/16)、ODE/PDE (3/16)。特征：**英文词数中位数最高（7720）**，Strengths & Weaknesses 命中率 93.8%，Letter/Memo 出现率最高（50.0%）。
+
+---
+
+## 5. 全库高频方法族统计 (n=85)
+
+| 方法族 | 命中篇数 | 占比 |
+|--------|----------|------|
+| Sensitivity / Sobol / LHS / Perturbation | 78 | 91.8% |
+| Statistical / Regression / Time Series / Monte Carlo | 55 | 64.7% |
+| MCDA (AHP / TOPSIS / Entropy / PCA / Fuzzy) | 46 | 54.1% |
+| Optimization (LP / MILP / NLP / Multi-objective) | 27 | 31.8% |
+| ODE / PDE / Dynamical Systems | 19 | 22.4% |
+| Game Theory / ABM / Cellular Automata / System Dynamics | 18 | 21.2% |
+| Metaheuristics (GA / SA / PSO / ACO) | 14 | 16.5% |
+| Network / Graph / OR | 13 | 15.3% |
+| ML Tree / Boosting / SHAP / SVM | 13 | 15.3% |
+| Deep Learning (LSTM / NN / Transformer / GNN) | 12 | 14.1% |
+
+---
+
+## 6. 使用限制与解析偏差说明
+
+1. **抽样偏差**：样本来自 2022–2025 公开 O 奖归档中均衡收集的 92 份来源 PDF（85 份可提取文本），不代表全量参赛队伍，也不能推断获奖概率。
+2. **PDF 栅格化影响**：部分 2025 年压缩归档 PDF 将第 1 页摘要或第 2 页目录转为图片，导致文本解析器在该子集低估 `toc_presence_ratio`、`summary_words` 与行尾编号公式数。
+3. **非官方规则**：分位分布仅用于在 Stage 8/9 发现明显结构异常（如 25 页只写 12 页、全篇无灵敏度或图数极端失衡），绝不能替代 `current_rules.md` 与 `references/mcm_2027_compliance.md` 的硬性规则。

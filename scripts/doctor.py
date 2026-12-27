@@ -33,6 +33,21 @@ COMPETITION_FILES = (
     "empirical.json",
     "current_rules.md",
 )
+COMPETITION_DISTILLED_FILES = {
+    "cumcm": (
+        "distilled_formats.md",
+        "distilled_naming.md",
+        "distilled_structures.md",
+        "empirical_manifest.json",
+    ),
+    "mcm": (
+        "distilled_formats.md",
+        "distilled_naming.md",
+        "distilled_structures.md",
+        "empirical_manifest.json",
+    ),
+    "diangong": (),
+}
 RENDER_ENGINES = {"cumcm": "xelatex", "mcm": "pdflatex", "diangong": "xelatex"}
 REQUIRED_TEX_FILES = {
     "cumcm": ("ctexart.cls",),
@@ -233,11 +248,12 @@ def run_checks(
     ))
 
     comp_dir = SKILL_ROOT / "competitions" / competition
-    missing_comp = [name for name in COMPETITION_FILES if not (comp_dir / name).is_file()]
+    expected_comp_files = COMPETITION_FILES + COMPETITION_DISTILLED_FILES.get(competition, ())
+    missing_comp = [name for name in expected_comp_files if not (comp_dir / name).is_file()]
     checks.append(_check(
         "competition-pack",
         not missing_comp,
-        f"{competition}: {len(COMPETITION_FILES)} required files"
+        f"{competition}: {len(expected_comp_files)} required files"
         if not missing_comp else f"{competition} missing: {', '.join(missing_comp)}",
     ))
 

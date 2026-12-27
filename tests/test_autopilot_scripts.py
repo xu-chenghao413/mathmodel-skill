@@ -364,7 +364,7 @@ class AutopilotScriptsTest(unittest.TestCase):
             for name in ("state", "qa", "paper_output", "src", "results", "figures"):
                 (workspace / name).mkdir()
             (workspace / "state" / "decision_log.json").write_text(
-                json.dumps({"competition": "mcm", "stages": {"9": {}}, "artifacts": {}}), encoding="utf-8"
+                json.dumps({"competition": "diangong", "stages": {"9": {}}, "artifacts": {}}), encoding="utf-8"
             )
             (workspace / "qa" / "delivery_validation.json").write_text(
                 json.dumps({"submission_ready": True}), encoding="utf-8"
@@ -385,6 +385,201 @@ class AutopilotScriptsTest(unittest.TestCase):
             self.assertTrue((package / "01_最终论文" / "paper.pdf").exists())
             self.assertTrue((package / "02_源码结果与复现" / "src" / "run_all.py").exists())
             self.assertTrue((package / "PACKAGE_MANIFEST.json").exists())
+
+    def test_mcm_bootstrap_validate_and_package_delivery(self) -> None:
+        with tempfile.TemporaryDirectory() as temp:
+            workspace = Path(temp)
+            problem = workspace / "2027-MCM-Problem-A.txt"
+            problem.write_text("COMAP Mathematical Contest in Modeling MCM Problem A", encoding="utf-8")
+            boot = subprocess.run(
+                [sys.executable, str(BOOTSTRAP), "--workspace", str(workspace), "--problem", str(problem)],
+                capture_output=True,
+                text=True,
+                encoding="utf-8",
+                check=False,
+            )
+            self.assertEqual(boot.returncode, 0, boot.stdout + boot.stderr)
+            state_path = workspace / "state" / "decision_log.json"
+            state = json.loads(state_path.read_text(encoding="utf-8"))
+            self.assertEqual(state["competition"], "mcm")
+            self.assertEqual(state["compliance"]["mcm"]["ruleset"], "mcm_2027")
+            self.assertTrue((workspace / "qa" / "ai_usage_log.json").exists())
+
+            state["paper_metadata"] = {
+                "mcm_control_number": "2701234",
+                "problem": "A",
+                "title": "A Coupled Dynamical Model",
+                "keywords": ["dynamical systems", "sensitivity", "robustness"],
+            }
+            state["stages"]["9"]["panel_scores"]["aggregate_v1"] = {"blocking_open": 0}
+            mcm_comp = state["compliance"]["mcm"]
+            mcm_comp["ai"]["team_led_core_modeling_confirmed"] = True
+            mcm_comp["ai"]["human_ai_review_confirmed"] = True
+            mcm_comp["anonymity_confirmed"] = True
+            mcm_comp["paper"].update(
+                {
+                    "summary_first_page": True,
+                    "pdf_total_pages": 27,
+                    "summary_pages": 1,
+                    "main_body_start_pdf_page": 2,
+                    "main_body_end_pdf_page": 23,
+                    "main_body_pages": 22,
+                    "appendix_start_pdf_page": 24,
+                    "appendix_pages": 2,
+                    "main_solution_pages": 25,
+                    "ai_report_start_pdf_page": 26,
+                    "ai_report_pages": 2,
+                    "page_structure_audited": True,
+                    "font_and_header_audited": True,
+                    "deliverables_checked": True,
+                }
+            )
+            state_path.write_text(json.dumps(state, ensure_ascii=False, indent=2), encoding="utf-8")
+
+            (workspace / "paper_output" / "paper.pdf").write_bytes(b"%PDF-" + b"0" * 6000)
+            (workspace / "paper_output" / "paper.tex").write_text(
+                "\\documentclass[12pt,letterpaper]{article}\n"
+                "\\fancyhead[L]{Team \\#2701234}\n"
+                "\\section*{Summary}\nBody\n"
+                "\\section{References}\n\\appendix\n"
+                "\\section*{Report on Use of AI}\n",
+                encoding="utf-8",
+            )
+            (workspace / "paper_output" / "references.bib").write_text("@article{x,title={X}}", encoding="utf-8")
+            (workspace / "src" / "run_all.py").write_text("print('ok')", encoding="utf-8")
+            (workspace / "requirements.txt").write_text("numpy==1.0\n", encoding="utf-8")
+            (workspace / "results" / "metrics.json").write_text('{"rmse": 0.12}', encoding="utf-8")
+            (workspace / "figures" / "figure_1.svg").write_text("<svg></svg>", encoding="utf-8")
+            (workspace / "analysis" / "page_budget.json").write_text(
+                json.dumps(
+                    {
+                        "competition": "mcm",
+                        "main_solution": {"target_pages": 25},
+                        "appendix": {"allocation_policy": "compact_reproducibility"},
+                    }
+                ),
+                encoding="utf-8",
+            )
+            (workspace / "analysis" / "novelty_ledger.json").write_text(
+                json.dumps({"unsupported_claims": 0, "claims": []}), encoding="utf-8"
+            )
+            for name in (
+                "statistics_audit.md",
+                "citation_audit.md",
+                "consistency_sweep.md",
+                "visual_qa.md",
+                "reviewer_synthesis.md",
+            ):
+                (workspace / "qa" / name).write_text("pass\n", encoding="utf-8")
+            for reviewer_id in (1, 2, 3):
+                (workspace / "qa" / f"reviewer_{reviewer_id}.json").write_text(
+                    json.dumps({"reviewer": f"R{reviewer_id}", "major_concerns": []}),
+                    encoding="utf-8",
+                )
+            (workspace / "qa" / "reproducibility.json").write_text(
+                json.dumps({"command": "python src/run_all.py", "exit_code": 0, "seed": 42}),
+                encoding="utf-8",
+            )
+            (workspace / "qa" / "algorithm_claim_consistency.json").write_text(
+                json.dumps({"blocking_count": 0, "methods": []}), encoding="utf-8"
+            )
+            (workspace / "qa" / "page_structure_audit.json").write_text(
+                json.dumps(
+                    {
+                        "pdf_total_pages": 27,
+                        "summary_pages": 1,
+                        "main_body_start_pdf_page": 2,
+                        "main_body_end_pdf_page": 23,
+                        "main_body_pages": 22,
+                        "appendix_start_pdf_page": 24,
+                        "appendix_pages": 2,
+                        "main_solution_pages": 25,
+                        "ai_report_start_pdf_page": 26,
+                        "ai_report_pages": 2,
+                    }
+                ),
+                encoding="utf-8",
+            )
+            ai_log = {
+                "schema_version": "1.1",
+                "ruleset": "mcm_2027",
+                "recording_scope": "key_material_interactions",
+                "recording_mode": "summary-only",
+                "tools": [{"name": "OpenAI Codex", "version_or_model": "test-model", "provider": "OpenAI"}],
+                "uses": [
+                    {
+                        "purpose_and_stage": "Sensitivity verification",
+                        "prompt_method_and_process": "Asked for Sobol sampling check",
+                        "adoption_and_manual_changes": "Rewritten and verified by team",
+                        "verification": "Re-ran src/run_all.py with fixed seeds",
+                    }
+                ],
+                "team_led_core_modeling_confirmed": True,
+                "human_ai_review_confirmed": True,
+            }
+            (workspace / "qa" / "ai_usage_log.json").write_text(
+                json.dumps(ai_log, ensure_ascii=False, indent=2), encoding="utf-8"
+            )
+            ai_md = subprocess.run(
+                [
+                    sys.executable,
+                    str(AI_DISCLOSURE),
+                    "--competition",
+                    "mcm",
+                    "--log",
+                    str(workspace / "qa" / "ai_usage_log.json"),
+                    "--output",
+                    str(workspace / "paper_workspace" / "11_ai_use_report.md"),
+                ],
+                capture_output=True,
+                text=True,
+                encoding="utf-8",
+                check=False,
+            )
+            self.assertEqual(ai_md.returncode, 0, ai_md.stdout + ai_md.stderr)
+            self.assertTrue((workspace / "paper_workspace" / "11_ai_use_report.md").exists())
+
+            validation = subprocess.run(
+                [sys.executable, str(VALIDATE), "--workspace", str(workspace)],
+                capture_output=True,
+                text=True,
+                encoding="utf-8",
+                check=False,
+            )
+            self.assertEqual(validation.returncode, 0, validation.stdout + validation.stderr)
+            report = json.loads((workspace / "qa" / "delivery_validation.json").read_text(encoding="utf-8"))
+            self.assertTrue(report["submission_ready"])
+
+            fake_bin = workspace / "fake_bin"
+            fake_bin.mkdir()
+            fake_pdftotext = fake_bin / ("pdftotext.cmd" if os.name == "nt" else "pdftotext")
+            fake_text = fake_bin / "pdftotext_out.txt"
+            fake_text.write_text(
+                "MCM/ICM Summary Sheet\nSummary\nReferences\nReport on Use of AI\n",
+                encoding="utf-8",
+            )
+            if os.name == "nt":
+                fake_pdftotext.write_text('@echo off\r\ntype "%~dp0pdftotext_out.txt"\r\n', encoding="ascii")
+            else:
+                fake_pdftotext.write_text("#!/bin/sh\ncat \"$(dirname \"$0\")/pdftotext_out.txt\"\n", encoding="utf-8")
+                fake_pdftotext.chmod(0o755)
+
+            packaged = subprocess.run(
+                [sys.executable, str(PACKAGER), "--workspace", str(workspace)],
+                capture_output=True,
+                text=True,
+                encoding="utf-8",
+                errors="replace",
+                env={**os.environ, "PATH": str(fake_bin) + os.pathsep + os.environ.get("PATH", "")},
+                check=False,
+            )
+            self.assertEqual(packaged.returncode, 0, packaged.stdout + packaged.stderr)
+            package = Path(json.loads(packaged.stdout)["package"])
+            self.assertTrue((package / "01_正式提交" / "2701234.pdf").exists())
+            self.assertTrue((package / "02_复现与源码留档" / "src" / "run_all.py").exists())
+            self.assertTrue((package / "03_QA与审查留档" / "qa" / "mcm_submission_check.json").exists())
+            self.assertTrue((package / "04_本地哈希核验" / "LOCAL_HASHES.txt").exists())
+            self.assertFalse((package / "NOT_SUBMISSION_READY.md").exists())
 
     def test_ambiguous_autopilot_is_blocked(self) -> None:
         with tempfile.TemporaryDirectory() as temp:

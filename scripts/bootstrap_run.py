@@ -205,6 +205,57 @@ def ensure_cumcm_compliance(state: dict[str, Any], workspace: Path) -> None:
         )
 
 
+def ensure_mcm_compliance(state: dict[str, Any], workspace: Path) -> None:
+    compliance = state.setdefault("compliance", {}).setdefault("mcm", {})
+    compliance.setdefault("ruleset", "mcm_2027")
+    compliance.setdefault(
+        "source_priority",
+        ["current_year_comap_instructions", "mcm_2027_baseline", "historical_observational_corpus"],
+    )
+    ai = compliance.setdefault("ai", {})
+    ai.setdefault("used", True)
+    ai.setdefault("team_led_core_modeling_confirmed", False)
+    ai.setdefault("human_ai_review_confirmed", False)
+    ai.setdefault("usage_log", "qa/ai_usage_log.json")
+    ai.setdefault("report_markdown", "paper_workspace/11_ai_use_report.md")
+    ai.setdefault("inline_citations_checked", False)
+    compliance.setdefault("anonymity_confirmed", False)
+    paper = compliance.setdefault("paper", {})
+    paper.setdefault("summary_first_page", False)
+    paper.setdefault("pdf_total_pages", None)
+    paper.setdefault("summary_pages", None)
+    paper.setdefault("main_body_start_pdf_page", None)
+    paper.setdefault("main_body_end_pdf_page", None)
+    paper.setdefault("main_body_pages", None)
+    paper.setdefault("appendix_start_pdf_page", None)
+    paper.setdefault("appendix_pages", None)
+    paper.setdefault("main_solution_pages", None)
+    paper.setdefault("ai_report_start_pdf_page", None)
+    paper.setdefault("ai_report_pages", None)
+    paper.setdefault("page_structure_audit", "qa/page_structure_audit.json")
+    paper.setdefault("page_structure_audited", False)
+    paper.setdefault("font_and_header_audited", False)
+    paper.setdefault("deliverables_checked", False)
+    compliance.setdefault("package", {"path": None, "submission_ready": False})
+
+    usage_log = workspace / "qa" / "ai_usage_log.json"
+    if not usage_log.exists():
+        atomic_json_write(
+            usage_log,
+            {
+                "schema_version": "1.1",
+                "ruleset": "mcm_2027",
+                "recording_scope": "key_material_interactions",
+                "recording_mode": "summary-only",
+                "tools": [],
+                "uses": [],
+                "key_interactions": [],
+                "team_led_core_modeling_confirmed": False,
+                "human_ai_review_confirmed": False,
+            },
+        )
+
+
 def discover_nature_skills() -> list[dict[str, str]]:
     roots = (
         Path.home() / ".agents" / "skills",
@@ -314,6 +365,8 @@ def main() -> int:
 
     if state.get("competition") == "cumcm":
         ensure_cumcm_compliance(state, workspace)
+    elif state.get("competition") == "mcm":
+        ensure_mcm_compliance(state, workspace)
 
     persistent_blockers = [
         item

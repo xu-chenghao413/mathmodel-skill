@@ -1,0 +1,17 @@
+{
+  "schema_version": "1.0",
+  "competition": "mcm",
+  "pdf_total_pages": null,
+  "summary_pages": 1,
+  "main_body_start_pdf_page": 2,
+  "main_body_end_pdf_page": null,
+  "main_body_pages": null,
+  "appendix_start_pdf_page": null,
+  "appendix_pages": 0,
+  "main_solution_pages": null,
+  "ai_report_start_pdf_page": null,
+  "ai_report_pages": 0,
+  "arithmetic_check": false,
+  "source": "rendered_pdf_visual_and_text_audit",
+  "notes": []
+}

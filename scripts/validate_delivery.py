@@ -117,6 +117,60 @@ def page_structure_ok(payload: dict[str, Any] | None) -> tuple[bool, str]:
     return passed, json.dumps({key: payload.get(key) for key in keys}, ensure_ascii=False)
 
 
+def mcm_page_structure_ok(payload: dict[str, Any] | None) -> tuple[bool, str]:
+    if payload is None:
+        return False, "missing or invalid"
+    int_keys = (
+        "pdf_total_pages",
+        "summary_pages",
+        "main_body_start_pdf_page",
+        "main_body_end_pdf_page",
+        "main_body_pages",
+        "appendix_pages",
+        "main_solution_pages",
+        "ai_report_pages",
+    )
+    if not all(isinstance(payload.get(key), int) and not isinstance(payload.get(key), bool) for key in int_keys):
+        return False, "required integer MCM page fields missing"
+    total = payload["pdf_total_pages"]
+    summary = payload["summary_pages"]
+    body_start = payload["main_body_start_pdf_page"]
+    body_end = payload["main_body_end_pdf_page"]
+    body = payload["main_body_pages"]
+    appendix = payload["appendix_pages"]
+    appendix_start = payload.get("appendix_start_pdf_page")
+    main_solution = payload["main_solution_pages"]
+    ai_pages = payload["ai_report_pages"]
+    ai_start = payload.get("ai_report_start_pdf_page")
+
+    appendix_start_ok = (
+        appendix_start is None if appendix == 0
+        else isinstance(appendix_start, int) and not isinstance(appendix_start, bool) and appendix_start == body_end + 1
+    )
+    ai_start_ok = (
+        ai_start is None if ai_pages == 0
+        else isinstance(ai_start, int) and not isinstance(ai_start, bool) and ai_start == main_solution + 1
+    )
+    passed = all(
+        (
+            total > 0,
+            summary == 1,
+            body_start == 2,
+            body >= 1,
+            body == body_end - body_start + 1,
+            appendix >= 0,
+            appendix_start_ok,
+            main_solution == summary + body + appendix,
+            1 <= main_solution <= 25,
+            ai_pages >= 0,
+            ai_start_ok,
+            total == main_solution + ai_pages,
+        )
+    )
+    all_keys = int_keys + ("appendix_start_pdf_page", "ai_report_start_pdf_page")
+    return passed, json.dumps({key: payload.get(key) for key in all_keys}, ensure_ascii=False)
+
+
 def rel(path: Path, workspace: Path) -> str:
     try:
         return path.resolve().relative_to(workspace).as_posix()
@@ -458,6 +512,165 @@ def main() -> int:
             box_n_ok = True
             box_n_evidence = "no box plot in paper"
         checks.append(check("cumcm_boxplot_n_labels", box_n_ok, box_n_evidence, severity="warning"))
+
+    elif state is not None and state.get("competition") == "mcm":
+        compliance = ((state.get("compliance") or {}).get("mcm") or {})
+        checks.append(check("mcm_ruleset", compliance.get("ruleset") == "mcm_2027", str(compliance.get("ruleset"))))
+
+        ai_log_path = workspace / "qa" / "ai_usage_log.json"
+        ai_log, ai_log_error = read_json(ai_log_path) if ai_log_path.exists() else (None, "missing")
+        ai_log_ok = bool(
+            ai_log
+            and ai_log.get("tools")
+            and ai_log.get("uses")
+            and ai_log.get("recording_scope") == "key_material_interactions"
+            and ai_log.get("recording_mode", "summary-only") == "summary-only"
+        )
+        checks.append(check("mcm_ai_usage_log", ai_log_ok, rel(ai_log_path, workspace) if ai_log_ok else ai_log_error or "tools/uses or key-event recording scope invalid"))
+        if ai_log_path.exists():
+            artifacts.append(ai_log_path)
+
+        ai_report_md = workspace / "paper_workspace" / "11_ai_use_report.md"
+        tex_text = tex_path.read_text(encoding="utf-8", errors="ignore") if tex_path else ""
+        ai_report_ok = (
+            (ai_report_md.exists() and ai_report_md.stat().st_size > 0)
+            or ("Report on Use of AI" in tex_text)
+        )
+        checks.append(check("mcm_ai_report_present", ai_report_ok, rel(ai_report_md, workspace) if ai_report_md.exists() else ("Report on Use of AI in tex" if "Report on Use of AI" in tex_text else "missing")))
+        if ai_report_md.exists():
+            artifacts.append(ai_report_md)
+
+        page_budget_path = workspace / "analysis" / "page_budget.json"
+        page_budget, page_budget_error = read_json(page_budget_path) if page_budget_path.exists() else (None, "missing")
+        budget_target = (page_budget.get("main_solution") or {}).get("target_pages") if page_budget else None
+        page_budget_ok = bool(
+            page_budget
+            and page_budget.get("competition") == "mcm"
+            and isinstance(budget_target, int)
+            and not isinstance(budget_target, bool)
+            and 20 <= budget_target <= 25
+            and ((page_budget.get("appendix") or {}).get("allocation_policy") == "compact_reproducibility")
+        )
+        checks.append(check("mcm_page_budget", page_budget_ok, rel(page_budget_path, workspace) if page_budget_ok else page_budget_error or "invalid MCM budget"))
+        if page_budget_path.exists():
+            artifacts.append(page_budget_path)
+
+        novelty_path = workspace / "analysis" / "novelty_ledger.json"
+        novelty, novelty_error = read_json(novelty_path) if novelty_path.exists() else (None, "missing")
+        novelty_ok = novelty is not None and novelty.get("unsupported_claims", 1) == 0
+        checks.append(check("mcm_novelty_ledger", novelty_ok, f"unsupported_claims={novelty.get('unsupported_claims')}" if novelty else novelty_error or "invalid"))
+        if novelty_path.exists():
+            artifacts.append(novelty_path)
+
+        page_audit_path = workspace / "qa" / "page_structure_audit.json"
+        page_audit, page_audit_error = read_json(page_audit_path) if page_audit_path.exists() else (None, "missing")
+        structure_ok, structure_evidence = mcm_page_structure_ok(page_audit)
+        checks.append(check("mcm_page_structure", structure_ok, structure_evidence if page_audit else page_audit_error or structure_evidence))
+        paper_state = compliance.get("paper") or {}
+        mcm_sync_keys = (
+            "pdf_total_pages",
+            "summary_pages",
+            "main_body_start_pdf_page",
+            "main_body_end_pdf_page",
+            "main_body_pages",
+            "appendix_start_pdf_page",
+            "appendix_pages",
+            "main_solution_pages",
+            "ai_report_start_pdf_page",
+            "ai_report_pages",
+        )
+        state_matches = structure_ok and paper_state.get("page_structure_audited") is True and all(
+            paper_state.get(key) == page_audit.get(key) for key in mcm_sync_keys
+        )
+        checks.append(check("mcm_page_structure_state_matches", state_matches, rel(page_audit_path, workspace) if state_matches else "state/audit mismatch"))
+        if page_audit_path.exists():
+            artifacts.append(page_audit_path)
+
+        summary_pages_val = page_audit.get("summary_pages") if page_audit else None
+        checks.append(check("mcm_summary_one_page", summary_pages_val == 1, f"summary_pages={summary_pages_val}"))
+
+        main_pages_val = page_audit.get("main_solution_pages") if page_audit else None
+        checks.append(
+            check(
+                "mcm_main_solution_within_25_pages",
+                isinstance(main_pages_val, int) and not isinstance(main_pages_val, bool) and 1 <= main_pages_val <= 25,
+                f"main_solution_pages={main_pages_val}",
+            )
+        )
+
+        # Font size >= 12pt check
+        font_match = re.search(r"\\documentclass\[[^\]]*\b(\d+)pt\b", tex_text)
+        font_ok = bool(font_match and int(font_match.group(1)) >= 12)
+        checks.append(check("mcm_font_size_at_least_12pt", font_ok, f"documentclass font={font_match.group(1)}pt" if font_match else "font size >=12pt not detected"))
+
+        # Control number header and no unresolved tokens
+        has_ctrl_header = bool(re.search(r"Team\s*\\#\s*\d+", tex_text)) and ("MATHMODEL_MCM_" not in tex_text)
+        checks.append(check("mcm_control_number_header", has_ctrl_header, "Team #<digits> header present" if has_ctrl_header else "missing Team #<control_number> or unresolved token"))
+
+        # Report on Use of AI appears after main solution / references
+        ai_rep_pos = tex_text.find("Report on Use of AI")
+        ref_pos = max(tex_text.rfind("8_references"), tex_text.rfind("References"), tex_text.rfind(r"\bibliography"))
+        ai_order_ok = ai_rep_pos >= 0 and (ref_pos < 0 or ai_rep_pos > ref_pos)
+        checks.append(check("mcm_ai_report_after_main_solution", ai_order_ok, f"ai_report={ai_rep_pos}, references={ref_pos}"))
+
+        # H4: Flowchart must be real graphics
+        flow_evidence = "OK: no tabular+rightarrow inside figure"
+        flow_ok = True
+        for fig_match in re.finditer(r"\\begin\{figure\}\[?[^\]]*\]?", tex_text):
+            block_end = tex_text.find(r"\end{figure}", fig_match.end())
+            if block_end < 0:
+                continue
+            block = tex_text[fig_match.start():block_end]
+            if r"\begin{tabular}" in block and r"\rightarrow" in block:
+                flow_ok = False
+                flow_evidence = f"tabular+rightarrow inside figure at offset {fig_match.start()}"
+                break
+        checks.append(check("mcm_flowchart_must_be_real_graphics", flow_ok, flow_evidence))
+
+        # H5: Anonymity scan on extracted PDF text
+        final_pdf_text = ""
+        if pdf_path:
+            try:
+                from PyPDF2 import PdfReader  # type: ignore
+                final_pdf_text = "\n".join(p.extract_text() or "" for p in PdfReader(str(pdf_path)).pages)
+            except Exception:
+                final_pdf_text = ""
+        mcm_identity_terms = [
+            "Faculty Advisor",
+            "Advisor Name",
+            "Team Member",
+            "Student Name",
+            "School Name",
+            "Institution Name",
+            "参赛学校",
+            "所在学校",
+            "指导教师",
+        ]
+        mcm_identity_hits = [t for t in mcm_identity_terms if re.search(re.escape(t), final_pdf_text, re.IGNORECASE)]
+        checks.append(check("mcm_anonymity_no_identity_terms", not mcm_identity_hits, ",".join(mcm_identity_hits) if mcm_identity_hits else "none"))
+
+        # W1: Boxplot n= annotation warning
+        boxplot_keywords = ["boxplot", "box plot", "box-and-whisker", "箱线图"]
+        has_boxplot_keyword = any(kw in tex_text.lower() for kw in boxplot_keywords)
+        if has_boxplot_keyword:
+            tex_has_n = bool(re.search(r"n\s*=\s*\d+", tex_text))
+            src_dir = workspace / "src"
+            py_has_n = False
+            if src_dir.is_dir():
+                for py_file in src_dir.glob("*.py"):
+                    try:
+                        py_text = py_file.read_text(encoding="utf-8")
+                    except Exception:
+                        continue
+                    if "boxplot" in py_text and re.search(r"n\s*=\s*\{|ax\.text\([^)]*n=|['\"]n=\{|f['\"]n=\{|f['\"]n =", py_text):
+                        py_has_n = True
+                        break
+            box_n_ok = tex_has_n or py_has_n
+            box_n_evidence = "OK: n= in tex or py source" if box_n_ok else f"box plot mentioned without n= label (tex={tex_has_n}, py={py_has_n})"
+        else:
+            box_n_ok = True
+            box_n_evidence = "no box plot in paper"
+        checks.append(check("mcm_boxplot_n_labels", box_n_ok, box_n_evidence, severity="warning"))
 
     blockers = [item for item in checks if item["status"] == "fail" and item["severity"] == "error"]
     ready = not blockers

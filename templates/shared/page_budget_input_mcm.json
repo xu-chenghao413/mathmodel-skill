@@ -1,0 +1,29 @@
+{
+  "schema_version": "1.0",
+  "competition": "mcm",
+  "profile": "balanced",
+  "main_solution_target": null,
+  "has_stakeholder_deliverable": false,
+  "questions": [
+    {
+      "id": "Q1",
+      "title": "Task 1",
+      "importance": 3,
+      "scenario_load": 3,
+      "derivation_depth": 3,
+      "novelty_evidence": 3,
+      "validation_load": 3,
+      "downstream_reuse": 3,
+      "reuse_discount": 0.0
+    }
+  ],
+  "appendix": {
+    "target_pages": 1,
+    "required_items": [
+      "Data provenance, preprocessing summary, and license/access notes",
+      "Consolidated parameter table (values, units, sources, and roles)",
+      "Compact algorithm pseudocode or entry command, software environment, and random seeds",
+      "Essential diagnostic tables or derivations omitted from the main narrative"
+    ]
+  }
+}

@@ -1,74 +1,106 @@
-<!-- SEED v0.3 — flexible structure under the COMAP 2027 rules baseline. -->
+# MCM/ICM Paper Skeleton (COMAP 2027 Electronic Baseline)
 
-# MCM/ICM paper skeleton
+> The complete main solution must stay within **25 pages** (Summary Sheet, body, optional TOC, conditional Letter/Memo, references, and compact appendix combined), in English, with readable type of at least **12 pt**. `Report on Use of AI` follows after the main solution and is **excluded** from the 25-page limit. Official rules in `current_rules.md` always prevail; maintainer stricter gates live in `references/mcm_2027_compliance.md`.
+> **Detailed Stage 8 workflow, prompts, and QA checks live in `references/stage_08_writing.md`.**
 
-> The complete main solution must stay within the current official limit. Under the recorded 2027 baseline, the Summary Sheet, solution, references, optional table of contents, appendices, code, and problem-specific deliverables together are at most 25 pages and use readable type of at least 12pt. Recheck `current_rules.md` every year.
+---
 
-## Workspace contract
+## Adaptive Page Budget Accounting (Four Buckets)
 
-| File | Content |
-|---|---|
-| `01_abstract.md` | Summary Sheet content, no top-level heading |
-| `02_problem_restate.md` | context, scope, and tasks |
-| `03_analysis.md` | decomposition, dependencies, and technical route |
-| `04_assumptions.md` | assumptions, evidence, and affected scope |
-| `05_notation.md` | symbols, indices, and units |
-| `06_models.md` | formulations, algorithms, results, interpretation, and any required letter/memo before references |
-| `07_sensitivity.md` | validation, robustness, and failure conditions |
-| `08_evaluation.md` | strengths, limitations, transfer conditions, and conclusion |
-| `09_references.md` | verified references and required AI-tool citations |
-| `10_appendix.md` | essential reproducibility material within the main-solution limit |
-| `11_ai_use_report.md` | Report on Use of AI after the main solution, no top-level heading |
+Before drafting Stage 8, run `scripts/plan_paper_budget.py --competition mcm` and write `analysis/page_budget.json`. Do not invent fixed equal page counts per subproblem:
 
-Files `02`–`10` each own a clear top-level Markdown heading. The renderer's MCM template supplies the Summary and AI-report headings and does not emit a table of contents by default.
+| Bucket | Counting Rule | Gate / Target |
+|---|---|---|
+| Summary Sheet | PDF Page 1 (counted inside 25p) | Hard gate: strictly **1 page** (compile-time `\PackageError`) |
+| Main Body | Page 2 through References (incl. conditional Letter/Memo) | Dynamically budgeted; front matter minimal, core models 55%–70% |
+| Compact Appendix | Essential reproducibility material (counted inside 25p) | Compact (`0–4` pages; `compact_reproducibility`, no raw code dump) |
+| **Main Solution Total** | `summary_pages + main_body_pages + appendix_pages` | **COMAP hard cap ≤ 25** (maintainer target 22–25; compact floor 20) |
+| Report on Use of AI | Starts cleanly after main solution | Excluded from 25-page limit; no page cap (`11_ai_use_report.md`) |
 
-## Suggested evidence chain
+Empirical percentiles from 85 text-extractable 2022–2025 Outstanding Winner papers live in `empirical.json` and `empirical_notes.md` (median main solution = 25 pages, median English words = 6,769, median figures = 13).
+
+---
+
+## Workspace Contract (`paper_workspace/*.md` → `render_paper.py --competition mcm` → `templates/latex/mcm/main.tex`)
+
+| File | Content | Heading Rule |
+|---|---|---|
+| `01_abstract.md` | Summary Sheet body (written last) | No top-level heading (`main.tex` supplies Summary Sheet banner) |
+| `02_problem_restate.md` | Introduction, background, restatement, and modeling roadmap | Owns `# 1. Introduction` |
+| `03_analysis.md` | Problem analysis, decomposition, and cross-task dependency | Owns `# 2. Problem Analysis and Technical Framework` (or merges with §1) |
+| `04_assumptions.md` | Supported assumptions with justifications & impact scope | Owns `# 3. Assumptions and Justifications` |
+| `05_notation.md` | Global nomenclature / symbols table with units | Owns `# 4. Notations` |
+| `06_models.md` | Subproblem formulations, solvers, results, baseline comparisons, and any required Memo/Letter | Owns `# 5. Model Development, Solution, and Results` |
+| `07_sensitivity.md` | Validation, multivariate sensitivity (LHS/Sobol/MC), robustness intervals, failure thresholds | Owns `# 6. Sensitivity and Robustness Analysis` |
+| `08_evaluation.md` | Strengths, weaknesses (affected conclusions + costs), transferability, conclusions | Owns `# 7. Strengths, Weaknesses, and Conclusions` |
+| `09_references.md` | Verified IEEE/APA references including required AI-tool citations | Owns `# References` |
+| `10_appendix.md` | Compact reproducibility material within the 25-page ceiling | Owns `# Appendix` |
+| `11_ai_use_report.md` | COMAP `Report on Use of AI` outside the 25-page limit | No top-level heading (`main.tex` supplies `\section*{Report on Use of AI}`) |
+
+---
+
+## Skeleton Outline
 
 ```text
-[Summary Sheet — page 1]
-  problem → approach → traceable results → validation → limitation
+[Page 1 — MCM/ICM Summary Sheet]
+Problem Chosen: <A–F>   Team Control Number: <Control Number>
+Title: <Concise, informative title>
+Summary: <4–5 crisp paragraphs covering problem → models → quantified results → validation → takeaway>
+Keywords: <3–5 domain + method + validation keywords>
 
-1. Problem Context and Requirements
-  scope, data, decision, constraints, requested deliverables
+# 1. Introduction
+## 1.1 Problem Background
+## 1.2 Restatement of the Problem
+## 1.3 Our Work and Modeling Roadmap   [Figure 1: Vector workflow diagram]
 
-2. Problem Analysis and Technical Route
-  subproblems, dependencies, alternatives, evaluation plan
+# 2. Assumptions and Notations
+## 2.1 Assumptions and Justifications  <Each assumption + evidence + scope>
+## 2.2 Notations                       <booktabs table: Symbol | Description | Unit>
 
-3. Assumptions and Notation
-  supported assumptions; unique symbols and units
+# 3–5. Subproblem Models, Solvers, and Results  (Allocated via page_budget.json)
+## Problem 1: <Name consistent with equations, code, and solver log>
+### Model Formulation  <Decision variables, objective, governing equations/constraints>
+### Algorithm and Parameterization  <Solver, calibration, seed>
+### Results, Baseline Comparison, and Interpretation  <Figures + Tables + domain meaning>
+## Problem 2: <Explicitly reference upstream outputs when coupled>
+## Problem 3+: <Do not fabricate coupling when tasks are independent>
 
-4. Model Development, Solution, and Results
-  formulation → solver → result → validation → interpretation for each task
+# 6. Validation, Sensitivity, and Robustness Analysis
+## 6.1 Parameter Uncertainty and Perturbation Design  <Realistic bounds from data/literature>
+## 6.2 Global / Multivariate Sensitivity Results        <Sobol/LHS/MC + tornado/band plots>
+## 6.3 Stability Range and Failure Thresholds           <Quantify when decision flips>
 
-5. Validation, Sensitivity, and Failure Conditions
-  checks selected for the actual model risk
+# 7. Strengths, Weaknesses, and Generalization
+## 7.1 Evidence-Backed Strengths
+## 7.2 Weaknesses, Affected Conclusions, and Mitigation Costs
+## 7.3 Transferability and Generalization Conditions
 
-6. Strengths, Limitations, and Conclusions
-  evidence-backed claims and conditions for use
+[Conditional: Memorandum / Letter / Policy Brief — ONLY if current prompt requires it]
+TO / FROM: Team #<Control Number> / DATE / SUBJECT
+<Plain-English findings + prioritized evidence-backed actions + caveats & revisit triggers>
 
-[Problem-specific deliverable — only when the current prompt requires it]
+# References
+<Verified IEEE or APA entries + inline-cited AI tools>
 
-References
+# Appendix (Compact Reproducibility — Inside 25 Pages)
+<Data provenance, consolidated parameter table, compact pseudocode / entry command, seeds>
 
-Appendix / essential reproducibility material
-
-[Report on Use of AI — after the main solution]
+[Page 26+ — Report on Use of AI (Excluded from 25-Page Limit)]
+<Generated by render_ai_usage.py or build_ai_disclosure.py --competition mcm>
 ```
 
-Section names and ordering may change to fit the problem. Do not preserve an empty section merely because it appears in this skeleton.
+---
 
-## Page-budget decisions
+## Relation to Other Competition Pack Files
 
-Start from the official total and allocate pages after the solution is known. Protect the Summary Sheet, the main evidence chain, required deliverables, verified references, and enough reproducibility detail to support the claims. A table of contents, long code listing, extra figure, or decorative cover is optional only if the current rules allow it and the team deliberately spends the page budget.
-
-## Stage 9 checks
-
-- [ ] Summary Sheet is page 1 and agrees with the final results;
-- [ ] control number and page numbering meet the current instructions;
-- [ ] no student, advisor, school, or institution identity appears;
-- [ ] main solution, including every counted component, stays within the official page limit;
-- [ ] font is readable and at least the current minimum size;
-- [ ] every requested letter, memo, or other deliverable is present;
-- [ ] every headline value reproduces from saved artifacts;
-- [ ] references, data, parameters, and code provide a usable verification path;
-- [ ] AI tools are cited/disclosed and the report follows the main solution.
+| Section / Need | Corresponding File |
+|---|---|
+| Summary Sheet & Memo | `abstract_template.md` |
+| Empirical benchmarks | `empirical.json` & `empirical_notes.md` |
+| Section blueprints | `distilled_structures.md` |
+| Formatting & captions | `distilled_formats.md` |
+| Model naming taxonomy | `distilled_naming.md` |
+| Writing patterns | `winning_patterns.md` |
+| English phrasing | `phrase_bank.md` |
+| Final 43-item audit | `anti_patterns.md` |
+| COMAP 2027 compliance | `references/mcm_2027_compliance.md` & `current_rules.md` |

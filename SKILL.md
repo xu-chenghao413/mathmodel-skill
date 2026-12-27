@@ -104,12 +104,12 @@ Claude Code: 用 `AskUserQuestion` 工具; Codex: 用 markdown 编号列表 (1-4
 
 ```text
 1. 判断 source packet 是否包含可读赛题与必要附件。
-2. 读取 references/autopilot_delivery.md、deliverable_contract.md、nature_capability_router.md；若为 CUMCM，先核验 `competitions/cumcm/current_rules.md`，再读 `references/cumcm_2026_compliance.md`。
+2. 读取 references/autopilot_delivery.md、deliverable_contract.md、nature_capability_router.md；若为 CUMCM，先核验 `competitions/cumcm/current_rules.md`，再读 `references/cumcm_2026_compliance.md`；若为 MCM/ICM，先核验 `competitions/mcm/current_rules.md`，再读 `references/mcm_2027_compliance.md`。
 3. 自动运行 scripts/bootstrap_run.py 初始化或恢复 state；不要覆盖已有文件。
 4. 从题面/文件名推断 competition、year、letter、language；低置信且会影响模板时才问 1 个问题。
-5. 加载 competitions/<comp>/winning_patterns.md 与当前 stage 文档，连续执行 Stage 0-9；CUMCM 在写正文前运行 `scripts/plan_paper_budget.py`，先锁定正文/附录计数口径和按证据量分配的小问篇幅。
+5. 加载 competitions/<comp>/winning_patterns.md 与当前 stage 文档，连续执行 Stage 0-9；CUMCM 与 MCM 在写正文前均运行 `scripts/plan_paper_budget.py --competition <comp>`，先锁定页数计数口径和按证据量分配的小问篇幅。
 6. 先以 scripts/validate_delivery.py exit code 0 作为核心机械门；科学/视觉 blocking concern 仍由 Stage 9 判断。
-7. 所有竞赛最后运行 `scripts/package_delivery.py` 输出版本化文件夹；CUMCM 须先生成 `AI 工具使用详情.pdf`，有人工确认 blocker 时保留候选包和 `NOT_SUBMISSION_READY.md`。
+7. 所有竞赛最后运行 `scripts/package_delivery.py` 输出版本化文件夹；CUMCM 须先生成 `AI 工具使用详情.pdf`，MCM 须先生成 `11_ai_use_report.md` 并附在 25 页主解答之后；有人工确认 blocker 时保留候选包和 `NOT_SUBMISSION_READY.md`。
 ```
 
 ### B. 用户只说“开始建模” → Guided
@@ -149,7 +149,7 @@ Claude Code: 用 `AskUserQuestion` 工具; Codex: 用 markdown 编号列表 (1-4
 | Competition | 时长 | 语言 | LaTeX | 子问数 IQR | 数据状态 |
 |---|---|---|---|---|---|
 | cumcm | 72h | 中文 | xelatex / 原创 ctexart | [3, 5] | 91 份来源文档的聚合统计，59 份成功提取 |
-| mcm | 96h | English | pdflatex / article | [3, 6] | seed v0.1 |
+| mcm | 96h | English | pdflatex / 原创带守卫 article | [3, 6] | 92 份 2022–2025 O 奖来源文档的聚合统计，85 份成功提取 |
 | diangong | 72h | 中文 | xelatex / ctex | [6, 8] | seed v0.1 |
 
 | Mode | Token | 反馈层 | 用途 |
@@ -189,6 +189,7 @@ Claude Code: 用 `AskUserQuestion` 工具; Codex: 用 markdown 编号列表 (1-4
 
 - Autopilot 启动: 额外加载 `references/autopilot_delivery.md` 与 `references/deliverable_contract.md`
 - competition 为 `cumcm`: Stage 0、8、9 先核验 `competitions/cumcm/current_rules.md`，再加载 `references/cumcm_2026_compliance.md`；当前赛年新通知优先并记录覆盖关系
+- competition 为 `mcm`: Stage 0、8、9 先核验 `competitions/mcm/current_rules.md`，再加载 `references/mcm_2027_compliance.md`；当前赛年 COMAP 说明优先并记录覆盖关系
 - 需要 Nature 能力: 加载 `references/nature_capability_router.md`, 然后只读被路由 skill 的完整 `SKILL.md` 及其本次所需 fragments
 
 各阶段额外加载 (按需 + 按 competition 切换):
@@ -199,9 +200,9 @@ Claude Code: 用 `AskUserQuestion` 工具; Codex: 用 markdown 编号列表 (1-4
 - stage 3, 5: `references/model_catalog.md` (跨竞赛通用)
 - **stage 5**: per-Qi 评分跑完后调 `scripts/score_artifact.py --mode aggregate_qi` 聚合
 - **stage 5-6**: 统计/图表路由 + `qa/reproducibility.json`, `qa/statistics_audit.md`
-- **stage 8**: `competitions/<comp>/{winning_patterns, phrase_bank, abstract_template, paper_skeleton}.md` + 写作/润色/引用路由；CUMCM 生成 `analysis/page_budget.json`、`analysis/novelty_ledger.json`、算法一致性审计、AI 声明和关键事件级详情 PDF
-- **stage 8 硬阈值评分**: `competitions/<comp>/empirical.json` 注入 evidence (cumcm 真值; mcm/diangong seed 自动带 [seed: ...] 标记)
-- **stage 9**: `competitions/<comp>/anti_patterns.md` + `rubric_overlay.json` + `feedback_layer3_panel.md` + PDF/交付合同；CUMCM 最后执行版本化交付打包
+- **stage 8**: `competitions/<comp>/{winning_patterns, phrase_bank, abstract_template, paper_skeleton}.md` + 写作/润色/引用路由；CUMCM 与 MCM 均生成 `analysis/page_budget.json`、`analysis/novelty_ledger.json`、算法一致性审计与 AI 披露产物
+- **stage 8 硬阈值评分**: `competitions/<comp>/empirical.json` 注入 evidence (cumcm 与 mcm 均为实测观察分位; diangong seed 自动带空数据标记)
+- **stage 9**: `competitions/<comp>/anti_patterns.md` + `rubric_overlay.json` + `feedback_layer3_panel.md` + PDF/交付合同；CUMCM 与 MCM 最后均执行专属版本化交付打包
 - **stage 9 已有论文修订**：优先执行 `references/manuscript_revision_contract.md`；公开 skill 不内置用户稿件、评分或历史迭代案例。
 - **stage 9 数值与推断检查**：关键结果用不同实现或可观测量交叉核验，差异先调查假设、单位、色散、预处理和优化；不得直接把替代算法当真值。普通 F 检验须满足嵌套及误差分布条件；AIC 不要求嵌套，但要求同一数据上的可比似然与正确参数计数。相关光谱数据需验证相关误差模型或合适的分块验证，所有数据依赖步骤须在训练折内完成。病态基函数检查尺度、条件数及环境敏感性，不能仅凭版本差异断言根因。`p5/p95` 为中央 90% 区间；先验传播、场景范围和抽样置信区间必须分名。
 - 触发反馈时: 对应 `references/feedback_layer*.md`
@@ -273,7 +274,7 @@ L2 跨阶段回检 (stage 5/6/8 末尾) 读这个文件主动找冲突, 触发**
 ## 数据来源声明
 
 - `competitions/cumcm/`: 91 份 2023–2025 来源文档的聚合测量，其中 59 份成功文本提取并进入 `empirical.json`；只发布统计字段和独立撰写的通用规则，不发布 PDF、提取文本或用户逐页案例。这些观察是经验先验，不是官方规则
-- `competitions/mcm/`: SEED v0.1, 基于 COMAP 公开 scoring rubric + Outstanding Winner 公开模式手写; empirical 占位
+- `competitions/mcm/`: 92 份 2022–2025 公开 Outstanding Winner 来源文档的聚合测量（覆盖全部 A–F 题型），其中 85 份成功文本提取并进入 `empirical.json`；配齐 `empirical_manifest.json`、`distilled_*.md`、43 条 `anti_patterns.md`、`references/mcm_2027_compliance.md` 与全套脚本门控；同样只发布聚合统计与独立撰写的通用规则，不发布原始 PDF 或原文句库
 - `competitions/diangong/`: SEED v0.1, 基于历年题量 + 公开评审标准估算; empirical 占位
 - 通用模型清单 `references/model_catalog.md` 跨竞赛复用
 

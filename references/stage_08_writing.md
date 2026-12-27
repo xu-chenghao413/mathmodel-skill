@@ -43,7 +43,7 @@ Read from `competitions/<competition>/`:
 - `phrase_bank.md`
 - `empirical.json`
 
-For MCM and Diangong, `empirical.json` explicitly records `n=0` and provides no numeric distribution. For CUMCM, 91 source documents were collected but only 59 text-extractable documents entered the aggregate statistics; the values are observational baselines, not award thresholds.
+For Diangong, `empirical.json` explicitly records `n=0` and provides no numeric distribution. For CUMCM (91 located / 59 text-extractable) and MCM/ICM (92 located / 85 text-extractable across 2022–2025 Problems A–F), the percentiles are observational baselines, not official limits or award thresholds.
 
 ## 3. Write into a stable workspace contract
 

@@ -127,7 +127,7 @@ cp <skill>/templates/shared/decision_log.json state/decision_log.json   # 仅当
 | competition | LaTeX 模板 | 引擎 | 静态资料 |
 |---|---|---|---|
 | cumcm | `<skill>/templates/latex/cumcm/main.tex` | xelatex | 91 份来源记录 / 59 份可提取样本观察 |
-| mcm | `<skill>/templates/latex/mcm/main.tex` | pdflatex | COMAP 2027 规则基线；经验统计 `n=0` |
+| mcm | `<skill>/templates/latex/mcm/main.tex` | pdflatex | COMAP 2027 规则基线；92 份来源 / 85 份可提取 O 奖样本观察 |
 | diangong | `<skill>/templates/latex/diangong/main.tex` | xelatex | 官网 2026-03-21 页面基线；经验统计 `n=0` |
 
 ### Step 4: 题目预扫 (题目公布后,15 min)
